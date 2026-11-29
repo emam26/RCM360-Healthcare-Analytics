@@ -184,17 +184,3 @@ The GitHub Pages deployment passed automated desktop and mobile Chromium checks 
 
 Raw source files, local audit reports, credentials, the HTML design reference, and internal planning files are not included in the public Git tree.
 
-## Deployment status and limitations
-
-The [GitHub Pages dashboard](https://emam26.github.io/RCM360-Healthcare-Analytics/) is the primary public deployment. GitHub Actions builds the static site from validated exports, checks the exact claim counts and financial totals, and runs desktop and mobile Chromium tests before publishing. No hosted Python server, database credentials, or manual wake-up is required. See [deployment instructions](docs/GITHUB_PAGES.md).
-
-The project is a focused analytics portfolio, not a production billing application. PostgreSQL remains the required source of query execution and reconciliation evidence; the dashboard is a read-only presentation of validated exports.
-
-## Project references
-
-- [Dataset provenance and profile](docs/dataset_profile.md)
-- [Data and dashboard contract](docs/data_contract.md)
-- [Business questions](docs/business_questions.md)
-- [SQL query catalog](sql/queries/README.md)
-- [QA rules and audit method](sql/quality_checks/README.md)
-- [Entity relationship diagram](sql/schema/erd.md)
