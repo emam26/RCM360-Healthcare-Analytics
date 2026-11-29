@@ -113,6 +113,7 @@ A reproducible [Power BI handoff](docs/POWER_BI_HANDOFF.md) creates a local fact
 | Relational analysis | PostgreSQL, SQL, SQLAlchemy, Psycopg |
 | QA and reconciliation | PostgreSQL checks, deterministic injected cases, Python `Decimal` |
 | Public dashboard | HTML, CSS, JavaScript, SVG, JSON, GitHub Pages |
+| Business intelligence (in preparation) | Power BI, DAX, reconciled claim dataset export |
 | Exploratory analysis | Jupyter, Matplotlib, Seaborn |
 | Tests and SQL parsing | Pytest, Pglast |
 
