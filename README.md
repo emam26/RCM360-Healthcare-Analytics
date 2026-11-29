@@ -7,7 +7,9 @@
 [![Healthcare data](https://img.shields.io/badge/Healthcare%20data-Misata%20synthetic-0F766E)](https://www.misata.studio/datasets/hospital-encounters-claims)
 ![What I learned](https://img.shields.io/badge/What_I_learned-SQL_%26_healthcare_analytics-198754?style=flat-square)
 
-### [**Open the current RCM360 dashboard**](https://rcm360-healthcare-analytics.streamlit.app/)
+### [**Open the current RCM360 dashboard (Streamlit)**](https://rcm360-healthcare-analytics.streamlit.app/)
+
+A GitHub Pages migration is prepared; see [static dashboard and deployment instructions](docs/GITHUB_PAGES.md). The Streamlit URL remains the verified fallback until the static deployment is confirmed.
 
 > **Dataset:** Misata Hospital Encounters, Diagnoses and Claims. The source is fully synthetic; the project contains no real patient or payer records.
 

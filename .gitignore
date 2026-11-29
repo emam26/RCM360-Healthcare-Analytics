@@ -38,3 +38,6 @@ data/test/**
 *.log
 *.tmp
 /dashboard/data/.rcm360-export-*/
+
+# Generated static site artifact
+/build/
