@@ -7,7 +7,9 @@
 [![Healthcare data](https://img.shields.io/badge/Healthcare%20data-Misata%20synthetic-0F766E)](https://www.misata.studio/datasets/hospital-encounters-claims)
 ![What I learned](https://img.shields.io/badge/What_I_learned-SQL_%26_healthcare_analytics-198754?style=flat-square)
 
-### [**Open the current RCM360 dashboard**](https://rcm360-healthcare-analytics.streamlit.app/)
+### [**Open the current RCM360 dashboard (Streamlit)**](https://rcm360-healthcare-analytics.streamlit.app/)
+
+A GitHub Pages migration is prepared; see [static dashboard and deployment instructions](docs/GITHUB_PAGES.md). The Streamlit URL remains the verified fallback until the static deployment is confirmed.
 
 > **Dataset:** Misata Hospital Encounters, Diagnoses and Claims. The source is fully synthetic; the project contains no real patient or payer records.
 
@@ -100,6 +102,12 @@ flowchart LR
 | Claims with QA findings | Unique filtered claim IDs with linkable original-source QA issues; injected test issues excluded | `quality.json` original section and data contract |
 
 Payment percentiles use PostgreSQL `percentile_disc` semantics: they select observed values and do not interpolate. The results describe the paid subset, not cohort-wide turnaround or claim aging.
+
+## Expanded analysis and Power BI preparation
+
+The dashboard adds a provider volume-versus-denial-rate scatter plot, a payer-by-submission-month denial-rate heatmap, and denial-reason billed exposure. All are derived at claim grain from the same filtered synthetic export, with explicit denominators and small-cohort cautions.
+
+A reproducible [Power BI handoff](docs/POWER_BI_HANDOFF.md) creates a local fact CSV and reconciliation manifest from the validated export. The Power BI report itself is not yet built.
 
 ## Technology stack
 

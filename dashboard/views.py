@@ -8,6 +8,7 @@ from html import escape
 import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
+from dashboard.analysis import MIN_COHORT, denial_exposure, payer_month_cells, provider_risk
 from dashboard.model import (
     STATUSES, denial_reason_pareto, group_by, payment_timing_by_payer, ratio, summarize,
 )
@@ -399,3 +400,87 @@ def denial_watchlist(denied, qa_issues=()) -> None:
         st.caption(f"{issue_count:,} issue records in this filtered claim cohort.")
     else:
         st.caption("Linked original-source QA findings are unavailable or absent for this selection.")
+
+
+def provider_risk_chart(claims) -> None:
+    with st.container(border=True):
+        st.subheader("Provider volume versus denial rate")
+        st.caption(f"Each dot is a provider. Hollow markers identify cohorts under {MIN_COHORT} claims; the dashed line shows the filtered cohort's overall observed denial rate.")
+        rows = provider_risk(claims)
+        if not rows:
+            st.info("No provider cohorts match this view.")
+            return
+        chart = figure(350)
+        for small, name, color, symbol in (
+            (False, "30+ claims", INDIGO, "circle"),
+            (True, "Under 30 claims", LAVENDER, "circle-open"),
+        ):
+            subset = [r for r in rows if r["small"] == small]
+            if not subset:
+                continue
+            chart.add_scatter(
+                x=[r["claims"] for r in subset],
+                y=[float(r["rate"]) for r in subset],
+                text=[r["provider"] for r in subset],
+                customdata=[[r["denied"], money(r["denied_billed"])] for r in subset],
+                mode="markers", name=name, marker=dict(color=color, symbol=symbol, size=10),
+                hovertemplate=("%{text}<br>%{x:,} claims<br>%{y:.2%} observed denial rate"
+                               "<br>%{customdata[0]:,} denied<br>Denied billed: %{customdata[1]}<extra></extra>"),
+            )
+        benchmark = summarize(claims).denial_rate
+        if benchmark is not None:
+            chart.add_hline(y=float(benchmark), line_dash="dash", line_color=RED)
+        chart.update_xaxes(title_text="Claims (denominator)", rangemode="tozero", tickformat=",d")
+        chart.update_yaxes(title_text="Observed denial rate", tickformat=".0%", rangemode="tozero")
+        chart.update_layout(margin=dict(l=10, r=10, t=12, b=50))
+        st.plotly_chart(chart, key="provider_risk_scatter", theme=None, config={"displaylogo": False})
+        st.caption("Filtered benchmark: " + rate(benchmark) + ". Use volume and rate together when prioritizing investigation.")
+
+
+def denial_exposure_chart(claims) -> None:
+    with st.container(border=True):
+        st.subheader("Financial exposure by denial reason")
+        st.caption("Gross billed amount on denied claims, not confirmed loss or recoverable cash.")
+        rows = denial_exposure(claims)
+        if not rows:
+            st.info("No denied claims match this view.")
+            return
+        chart = figure(max(240, 38 * len(rows) + 60))
+        chart.add_bar(
+            x=[float(r["billed"]) for r in rows], y=[label(r["reason"]) for r in rows],
+            customdata=[[r["claims"], money(r["billed"])] for r in rows],
+            orientation="h", marker_color=RED,
+            hovertemplate="%{y}<br>%{customdata[1]} billed<br>%{customdata[0]:,} denied claims<extra></extra>",
+        )
+        chart.update_yaxes(autorange="reversed", showgrid=False)
+        chart.update_xaxes(title_text="Gross billed amount (source units)", rangemode="tozero", tickformat=",.0f")
+        st.plotly_chart(chart, key="denial_exposure_by_reason", theme=None, config={"displaylogo": False})
+        total = sum((r["billed"] for r in rows), Decimal("0"))
+        st.caption(f"{money(total)} total denied billed amount across {sum(r['claims'] for r in rows):,} denied claims.")
+
+
+def payer_month_heatmap(claims) -> None:
+    with st.container(border=True):
+        st.subheader("Monthly denial rate by payer")
+        st.caption(f"Submission cohorts. Asterisks mark fewer than {MIN_COHORT} claims; blank cells have no claims. No observation cutoff is available.")
+        months, payers, cells = payer_month_cells(claims)
+        if not months or not payers:
+            st.info("No payer-month cohorts match this view.")
+            return
+        values, annotations, details = [], [], []
+        for payer in payers:
+            values.append([float(cells[payer, m]["rate"]) if cells[payer, m]["rate"] is not None else None for m in months])
+            annotations.append([rate(cells[payer, m]["rate"]) + ("*" if cells[payer, m]["small"] else "") if cells[payer, m]["claims"] else "" for m in months])
+            details.append([[cells[payer, m]["denied"], cells[payer, m]["claims"]] for m in months])
+        chart = figure(max(280, 36 * len(payers) + 100))
+        chart.add_heatmap(
+            x=[m.isoformat()[:7] for m in months], y=payers, z=values,
+            text=annotations, texttemplate="%{text}" if len(months) <= 12 else None,
+            customdata=details, zmin=0, zmax=1,
+            colorscale=[[0, "#EFEDFC"], [1, INDIGO]], colorbar=dict(tickformat=".0%"),
+            hoverongaps=False,
+            hovertemplate="%{y} · %{x}<br>%{z:.2%} observed denial rate<br>%{customdata[0]:,} denied / %{customdata[1]:,} claims<extra></extra>",
+        )
+        chart.update_xaxes(type="category", showgrid=False, tickangle=-45)
+        chart.update_yaxes(type="category", autorange="reversed", showgrid=False)
+        st.plotly_chart(chart, key="payer_month_heatmap", theme=None, config={"displaylogo": False})
