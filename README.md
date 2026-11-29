@@ -101,6 +101,12 @@ flowchart LR
 
 Payment percentiles use PostgreSQL `percentile_disc` semantics: they select observed values and do not interpolate. The results describe the paid subset, not cohort-wide turnaround or claim aging.
 
+## Expanded analysis and Power BI preparation
+
+The dashboard adds a provider volume-versus-denial-rate scatter plot, a payer-by-submission-month denial-rate heatmap, and denial-reason billed exposure. All are derived at claim grain from the same filtered synthetic export, with explicit denominators and small-cohort cautions.
+
+A reproducible [Power BI handoff](docs/POWER_BI_HANDOFF.md) creates a local fact CSV and reconciliation manifest from the validated export. The Power BI report itself is not yet built.
+
 ## Technology stack
 
 | Area | Technologies |
