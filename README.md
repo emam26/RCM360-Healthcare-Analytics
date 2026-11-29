@@ -33,10 +33,6 @@ RCM360 examines claim status, denial patterns, source-reported financial fields,
 
 Shared filters cover reporting period, payer, provider, and encounter type. The claim investigation view supports search, sorting, pagination, drilldown, and filtered CSV export.
 
-**Executive Overview screenshot (original Streamlit version):**
-
-![RCM360 Executive Overview dashboard](docs/images/executive-overview.png)
-
 ## Data coverage and verification
 
 These profile values were computed from the pinned CSV source using Python and exact `Decimal` arithmetic. All 4,737 claim export rows match the pinned source. The source and exported QA evidence includes 32/32 original checks passed with zero findings, plus 64/64 expected injected defects detected across 32 test rules. Export metadata reports PostgreSQL reconciliation; direct database query results were not independently re-run in the latest review.
@@ -117,7 +113,6 @@ A reproducible [Power BI handoff](docs/POWER_BI_HANDOFF.md) creates a local fact
 | Relational analysis | PostgreSQL, SQL, SQLAlchemy, Psycopg |
 | QA and reconciliation | PostgreSQL checks, deterministic injected cases, Python `Decimal` |
 | Public dashboard | HTML, CSS, JavaScript, SVG, JSON, GitHub Pages |
-| Optional local dashboard | Streamlit, Plotly |
 | Exploratory analysis | Jupyter, Matplotlib, Seaborn |
 | Tests and SQL parsing | Pytest, Pglast |
 
@@ -133,10 +128,11 @@ cd RCM360-Healthcare-Analytics
 
 py -3.11 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
-.\.venv\Scripts\python.exe -m streamlit run streamlit_app.py
+.\.venv\Scripts\python.exe -m scripts.build_static_site
+.\.venv\Scripts\python.exe -m http.server 8000 --directory build/rcm360-pages
 ```
 
-Streamlit prints the local URL after startup.
+Open `http://localhost:8000/` in your browser. Choose a fresh build output directory when rebuilding.
 
 ### Rebuild the data and exports
 
@@ -171,13 +167,13 @@ The exporter validates the archive hash, source-table counts and claim totals ag
 
 Latest local result: **51 tests and 48 subtests passed**; `pip check` reported no broken requirements. The suite includes committed-export KPI consistency and discrete-percentile checks. The SQL parser accepted all 28 statements; parsing does not execute the queries. The latest review could not independently connect to local PostgreSQL, so query-by-query database execution is not claimed here.
 
-The populated Executive Overview and Revenue & Payments pages were visually inspected locally. The screenshot above is stored in `docs/images/`; the source HTML design reference is maintained locally and is not included in this public repository.
+The GitHub Pages deployment passed automated desktop and mobile Chromium checks and exact financial reconciliation tests.
 
 ## Repository map
 
 | Path | Purpose |
 | --- | --- |
-| `dashboard/` | Optional Streamlit app, validated JSON exports, and dashboard contract |
+| `dashboard/` | Validated JSON exports, dashboard contract, and analytical helpers |
 | `site/` | Static five-page GitHub Pages dashboard |
 | `scripts/build_static_site.py` | Validated static artifact builder |
 | `docs/` | Dataset profile, business questions, and data contract |
@@ -190,7 +186,7 @@ Raw source files, local audit reports, credentials, the HTML design reference, a
 
 ## Deployment status and limitations
 
-The [GitHub Pages dashboard](https://emam26.github.io/RCM360-Healthcare-Analytics/) is the primary public deployment. GitHub Actions builds the static site from validated exports, checks the exact claim counts and financial totals, and runs desktop and mobile Chromium tests before publishing. No hosted Python server, database credentials, or manual wake-up is required. The original Streamlit app remains an optional fallback. See [deployment instructions](docs/GITHUB_PAGES.md).
+The [GitHub Pages dashboard](https://emam26.github.io/RCM360-Healthcare-Analytics/) is the primary public deployment. GitHub Actions builds the static site from validated exports, checks the exact claim counts and financial totals, and runs desktop and mobile Chromium tests before publishing. No hosted Python server, database credentials, or manual wake-up is required. See [deployment instructions](docs/GITHUB_PAGES.md).
 
 The project is a focused analytics portfolio, not a production billing application. PostgreSQL remains the required source of query execution and reconciliation evidence; the dashboard is a read-only presentation of validated exports.
 
