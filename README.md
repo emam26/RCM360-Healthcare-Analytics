@@ -9,7 +9,6 @@
 
 ### [**Live Dashboard ↗**](https://emam26.github.io/RCM360-Healthcare-Analytics/)
 
-[Streamlit version (optional fallback)](https://rcm360-healthcare-analytics.streamlit.app/)
 
 > **Dataset:** Misata Hospital Encounters, Diagnoses and Claims. The source is fully synthetic; the project contains no real patient or payer records.
 
