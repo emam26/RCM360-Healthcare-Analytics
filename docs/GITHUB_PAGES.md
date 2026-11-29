@@ -2,7 +2,7 @@
 
 The static browser application replaces the public hosted Python process, not
 the Python/PostgreSQL ETL or SQL reconciliation pipeline. The previous Streamlit
-app remains a local/hosted fallback until the static deployment is verified.
+app remains an optional local/hosted fallback. GitHub Pages is the primary public deployment.
 
 ## Publish
 
@@ -12,9 +12,8 @@ app remains a local/hosted fallback until the static deployment is verified.
    workflow manually on main.
 3. Confirm the workflow's build, Chromium checks and deployment succeed. Open
    https://emam26.github.io/RCM360-Healthcare-Analytics/ and check the report.
-4. Only after the actual hosted site is verified, make the static URL the
-   primary README/repository homepage. The existing Streamlit URL remains a
-   fallback during transition.
+4. The README now links to the deployed static dashboard. Keep the repository
+   homepage aligned with the Pages URL. The Streamlit version is optional.
 
 ## Local preview
 

@@ -7,15 +7,15 @@
 [![Healthcare data](https://img.shields.io/badge/Healthcare%20data-Misata%20synthetic-0F766E)](https://www.misata.studio/datasets/hospital-encounters-claims)
 ![What I learned](https://img.shields.io/badge/What_I_learned-SQL_%26_healthcare_analytics-198754?style=flat-square)
 
-### [**Open the current RCM360 dashboard (Streamlit)**](https://rcm360-healthcare-analytics.streamlit.app/)
+### [**Live Dashboard ↗**](https://emam26.github.io/RCM360-Healthcare-Analytics/)
 
-A GitHub Pages migration is prepared; see [static dashboard and deployment instructions](docs/GITHUB_PAGES.md). The Streamlit URL remains the verified fallback until the static deployment is confirmed.
+[Streamlit version (optional fallback)](https://rcm360-healthcare-analytics.streamlit.app/)
 
 > **Dataset:** Misata Hospital Encounters, Diagnoses and Claims. The source is fully synthetic; the project contains no real patient or payer records.
 
 ## Overview
 
-RCM360 examines claim status, denial patterns, source-reported financial fields, payer/provider cohorts, and relational data quality. It uses Python for loading and exports, PostgreSQL for relational analysis and reconciliation, and Streamlit for an interactive dashboard.
+RCM360 examines claim status, denial patterns, source-reported financial fields, payer/provider cohorts, and relational data quality. It uses Python for loading and exports, PostgreSQL for relational analysis and reconciliation, and HTML, CSS, and JavaScript for an interactive dashboard hosted on GitHub Pages.
 
 > [!TIP]
 > **I learned to analyze healthcare claims with SQL, check financial totals, and avoid double counting.**
@@ -34,7 +34,7 @@ RCM360 examines claim status, denial patterns, source-reported financial fields,
 
 Shared filters cover reporting period, payer, provider, and encounter type. The claim investigation view supports search, sorting, pagination, drilldown, and filtered CSV export.
 
-**Executive Overview screenshot:**
+**Executive Overview screenshot (original Streamlit version):**
 
 ![RCM360 Executive Overview dashboard](docs/images/executive-overview.png)
 
@@ -85,7 +85,8 @@ flowchart LR
     PG --> SQL[28 SQL analyses and QA rules]
     SQL --> CHECK[Source and financial reconciliation]
     CHECK --> JSON[Validated dashboard JSON]
-    JSON --> APP[Streamlit dashboard]
+    JSON --> BUILD[Validated static site build]
+    BUILD --> APP[GitHub Pages dashboard]
 ```
 
 ## KPI definitions and SQL crosswalk
@@ -116,7 +117,8 @@ A reproducible [Power BI handoff](docs/POWER_BI_HANDOFF.md) creates a local fact
 | Data loading and exports | Python 3.11, Pandas, NumPy |
 | Relational analysis | PostgreSQL, SQL, SQLAlchemy, Psycopg |
 | QA and reconciliation | PostgreSQL checks, deterministic injected cases, Python `Decimal` |
-| Dashboard | Streamlit, CSS, Plotly, JSON |
+| Public dashboard | HTML, CSS, JavaScript, SVG, JSON, GitHub Pages |
+| Optional local dashboard | Streamlit, Plotly |
 | Exploratory analysis | Jupyter, Matplotlib, Seaborn |
 | Tests and SQL parsing | Pytest, Pglast |
 
@@ -176,7 +178,9 @@ The populated Executive Overview and Revenue & Payments pages were visually insp
 
 | Path | Purpose |
 | --- | --- |
-| `dashboard/` | Five-page Streamlit app, validated JSON exports, and dashboard contract |
+| `dashboard/` | Optional Streamlit app, validated JSON exports, and dashboard contract |
+| `site/` | Static five-page GitHub Pages dashboard |
+| `scripts/build_static_site.py` | Validated static artifact builder |
 | `docs/` | Dataset profile, business questions, and data contract |
 | `notebooks/` | Aggregate-only exploratory analysis |
 | `sql/` | PostgreSQL schema, views, 28 queries, and QA rules |
@@ -187,7 +191,7 @@ Raw source files, local audit reports, credentials, the HTML design reference, a
 
 ## Deployment status and limitations
 
-The repository includes the root Streamlit entrypoint, dependency files, configuration, and validated exports needed for Streamlit Community Cloud. The app reads JSON exports and does not require database credentials at runtime. A push to a connected GitHub branch may trigger a Community Cloud update; hosted deployment status was not independently verified during the latest review.
+The [GitHub Pages dashboard](https://emam26.github.io/RCM360-Healthcare-Analytics/) is the primary public deployment. GitHub Actions builds the static site from validated exports, checks the exact claim counts and financial totals, and runs desktop and mobile Chromium tests before publishing. No hosted Python server, database credentials, or manual wake-up is required. The original Streamlit app remains an optional fallback. See [deployment instructions](docs/GITHUB_PAGES.md).
 
 The project is a focused analytics portfolio, not a production billing application. PostgreSQL remains the required source of query execution and reconciliation evidence; the dashboard is a read-only presentation of validated exports.
 
