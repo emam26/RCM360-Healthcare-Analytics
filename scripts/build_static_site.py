@@ -9,6 +9,7 @@ from tempfile import mkdtemp
 
 from dashboard.model import AMOUNT_FIELDS, parse_claims, read_json, summarize
 from dashboard.quality import parse_quality
+from dashboard.workflow import parse_workflow
 
 ROOT = Path(__file__).resolve().parents[1]
 FILES = ("index.html", "assets/styles.css", "assets/app.mjs", "assets/metrics.mjs")
@@ -26,6 +27,7 @@ def build(output):
     q = read_json(ROOT / "dashboard/data/quality.json")
     meta, claims = parse_claims(c)
     quality = parse_quality(q, meta, claims)
+    workflow = parse_workflow(read_json(ROOT / "dashboard/data/workflow.json"), c, claims)
     for key in ("source_sha256", "generated_at", "schema_version", "reconciled_with_postgres"):
         if c["metadata"][key] != q["metadata"][key]:
             raise ValueError(f"Mismatched export provenance: {key}")
@@ -44,7 +46,8 @@ def build(output):
     original = dict(q["original"])
     original["issues"] = [i for i in quality.original_issues if i["record_ref"]]
     payload = {"schema_version": 1, "metadata": c["metadata"], "records": c["records"],
-               "totals": totals, "quality": {"original": original, "injected_test": q["injected_test"]}}
+               "totals": totals, "quality": {"original": original, "injected_test": q["injected_test"]},
+               "workflow": workflow}
     encoded = json.dumps(payload, ensure_ascii=False, separators=(",", ":"), allow_nan=False).encode()
     files = {p: (ROOT / "site" / p).read_bytes() for p in FILES}
     revision = hashlib.sha256(encoded + b"".join(files.values())).hexdigest()[:20].encode()

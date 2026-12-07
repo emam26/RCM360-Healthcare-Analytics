@@ -139,6 +139,9 @@ main { margin-left: var(--rail-width); padding: 28px clamp(24px, 3vw, 44px) 36px
 .filters, .search-grid { display: grid; gap: 12px; }
 .filters { grid-template-columns: repeat(5, minmax(0, 1fr)) max-content; align-items: end; }
 .search-grid { grid-template-columns: 2fr 1fr 1fr; margin-bottom: 14px; }
+.quarter-controls { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; max-width: 440px; margin: 14px 0; }
+.quarter-contributions table { white-space: normal; }
+.quarter-contributions .num { white-space: nowrap; }
 label { display: grid; gap: 5px; min-width: 0; color: var(--muted); font-size: 13px; font-weight: 650; }
 label :is(input, select) { min-width: 0; width: 100%; font-size: 14px; font-weight: 400; }
 input::placeholder { color: var(--muted); opacity: 1; }

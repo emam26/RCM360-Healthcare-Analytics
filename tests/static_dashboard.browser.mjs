@@ -24,6 +24,17 @@ test("Chromium renders all pages, filters and claim investigation",async()=>{
  const download=p.waitForEvent("download");await p.locator("#csv").click();assert.equal((await download).suggestedFilename(),"rcm360-filtered-claims.csv");
  await p.locator("#status").selectOption("denied");assert.match(await p.locator("#page-count").innerText(),/of 426/);assert.match(await p.locator("#kpis").innerText(),/4,737/);
  const payer=await p.locator("#payer option").nth(1).getAttribute("value");await p.locator("#payer").selectOption(payer);assert.notEqual((await p.locator("#cohort").innerText()).split(" of ")[0],"4,737");await p.locator("#reset").click();
+ await p.locator('[data-page="denials"]').click();
+ await p.getByRole("heading",{name:"Quarterly denial change"}).waitFor();
+ await p.getByRole("combobox",{name:"Baseline quarter"}).selectOption("2025-Q3");
+ await p.getByRole("combobox",{name:"Comparison quarter"}).selectOption("2025-Q4");
+ assert.ok(await p.getByText("49 denied / 501 claims").isVisible());
+ assert.ok(await p.getByText("47 denied / 552 claims").isVisible());
+ await p.locator('[data-page="revenue"]').click();
+ await p.getByRole("heading",{name:"Encounter-to-billing workflow"}).waitFor();
+ const workflow=p.getByRole("region",{name:"Admission-to-submission timing by encounter type"});
+ assert.equal(await workflow.locator("tbody tr").count(),3);
+ assert.match(await workflow.getByRole("row",{name:/Inpatient/}).innerText(),/31\.02%/);
  for(const key of ["denials","revenue","performance","quality","overview"]){await p.locator('[data-page="'+key+'"]').click();await p.waitForFunction(k=>document.querySelector('[data-page="'+k+'"]').getAttribute("aria-current")==="page",key);assert.ok((await p.locator("#report article").count())>0);if(key==="denials")assert.ok(await p.getByRole("heading",{name:"Monthly denial rate by payer"}).isVisible());if(key==="performance")assert.ok((await p.locator(".chart-point").count())>0);if(key==="quality"){assert.match(await p.locator("#report").innerText(),/32\/32/);assert.equal(await p.locator("#investigation").isVisible(),false);}}
  assert.deepEqual(errors,[]);assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1),"Page overflows viewport");
  }finally{await p.close();}}

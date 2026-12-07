@@ -1,9 +1,8 @@
-# RCM360 Power BI handoff — Phase 1
+# RCM360 Power BI handoff
 
-The Power BI report will complement the existing Streamlit dashboard. This phase
-provides a reproducible, locally generated claim-level CSV, not a completed
-Power BI report or new PostgreSQL execution. The source is the committed,
-privacy-minimized synthetic claim JSON whose metadata reports reconciliation.
+The project owner completed the Power BI report and visuals before the web
+dashboard. This guide records how to regenerate the claim-level fact CSV and
+reconcile its measures from the committed synthetic claim export.
 
 ## Generate the fact table (Windows PowerShell)
 
@@ -67,7 +66,7 @@ denominator; label the selected cohort. For median/P90 use observed-value
 discrete percentile semantics if comparing to PostgreSQL Q17, not the
 interpolating default without disclosure.
 
-## Proposed report pages
+## Suggested report structure for reproduction
 
 1. Executive overview — claim status, monthly cohorts, billed and payer payment.
 2. Denials — reasons, counts, billed exposure, payer-month rate matrix.
@@ -76,5 +75,4 @@ interpolating default without disclosure.
 5. Quality — separate import of rule-level QA evidence in a later step; do not
    relate injected errors to actual claims.
 
-The report layout and refresh in Power BI Desktop still require implementation
-and manual verification. The existing Streamlit site remains the public app.
+The [GitHub Pages dashboard](https://emam26.github.io/RCM360-Healthcare-Analytics/) is the public web report.

@@ -1,7 +1,7 @@
-import {AMOUNTS,STATUSES,rate,cents,summarize,validate,filter,group,discrete,search,csv} from "./metrics.mjs?v=__REV__";
+import {AMOUNTS,STATUSES,rate,cents,summarize,validate,filter,group,discrete,search,csv,completeQuarters,compareQuarterDenials} from "./metrics.mjs?v=__REV__";
 const $=id=>document.getElementById(id),n=x=>x.toLocaleString("en-US"),money=x=>(x/100).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2}),pct=x=>x===null?"—":(x*100).toFixed(2)+"%",days=x=>x===null?"—":x.toFixed(1)+" d",label=x=>String(x??"—").replaceAll("_"," ").replace(/^./,c=>c.toUpperCase());
 const pages={overview:["Executive overview","Monitor claim volume, submitted charges, payer payments and observed denials."],denials:["Claims & denials","Explore denial reasons, financial exposure and monthly submission cohorts."],revenue:["Revenue & payments","Compare source-reported financial amounts and paid-claim timing."],performance:["Payer & provider","Investigate operational patterns across payer and provider cohorts."],quality:["Data quality & QA","Review original-source validation and separate injected-defect test evidence."]};
-let data,rows=[],matches=[],page="overview",index=0,bounds;
+let data,rows=[],matches=[],page="overview",index=0,bounds,quarterChoice;
 const PAGE=8;
 function el(tag,cls,text){const x=document.createElement(tag);if(cls)x.className=cls;if(text!==undefined)x.textContent=String(text);return x;}
 function add(x,...children){x.append(...children);return x;}
@@ -101,6 +101,93 @@ function overviewBento(){
  }
  return layout;
 }
+
+function signedPoints(rateChange){
+ if(rateChange===null)return "—";
+ const points=rateChange*100;
+ return (Math.abs(points)<0.005?"0.00":(points>0?"+":"")+points.toFixed(2))+" pp";
+}
+
+function comparisonResult(baseline,comparison){
+ if(baseline.start>=comparison.start)return note("Choose a comparison quarter after the baseline.");
+ const result=compareQuarterDenials(rows,baseline,comparison);
+ const {first,second,change,groups}=result;
+ const summary=add(el("div","kpis"),
+  kpi(baseline.label,pct(first.rate),n(first.denied)+" denied / "+n(first.count)+" claims"),
+  kpi(comparison.label,pct(second.rate),n(second.denied)+" denied / "+n(second.count)+" claims"),
+  kpi("Observed change",change===undefined?"—":signedPoints(change),"Comparison minus baseline"),
+ );
+ const content=add(el("div"),summary);
+ if(change===undefined)return add(content,note("The selected filters return no claims in at least one quarter. A change cannot be calculated."));
+ const drivers=[
+  ["Encounter mix",signedPoints(result.mix),"Changes in the share of claims in each encounter type."],
+  ["Within encounter types",signedPoints(result.within),"Changes in denial rates within the same encounter types."],
+ ];
+ if(groups.some(group=>group.unshared!==null)){
+  drivers.push(["Types present in one quarter",signedPoints(result.unshared),"Denials from groups with no claims in the other quarter."]);
+ }
+ const counts=(count,r)=>n(count.denied)+" / "+n(count.count)+" · "+pct(r);
+ const columns=["Encounter type",baseline.label,comparison.label,"Mix effect","Within-type effect",...(drivers.length===3?["One-quarter effect"]:[]),"Caution"];
+ const detail=table(columns,groups.map(group=>[
+  label(group.type),counts(group.before,group.firstRate),counts(group.after,group.secondRate),
+  signedPoints(group.mix),signedPoints(group.within),...(drivers.length===3?[signedPoints(group.unshared)]:[]),
+  group.small?"Fewer than 30 claims in at least one quarter":"—",
+ ]),drivers.length===3?[1,2,3,4,5]:[1,2,3,4]);
+ detail.tabIndex=0;
+ detail.setAttribute("role","region");
+ detail.setAttribute("aria-label","Denial change by encounter type");
+ const contributions=table(["Contributor","Change","What it measures"],drivers,[1]);
+ contributions.classList.add("quarter-contributions");
+ return add(content,
+  contributions,
+  details("View denied counts and contributions by encounter type",detail),
+  note("Rates use all claims in each cohort. Components add to the observed change before rounding. The source has no follow-up cutoff, so the change is descriptive."),
+ );
+}
+
+function quarterComparison(){
+ const p=panel("Quarterly denial change","Compare two full submission quarters. The report date range limits the quarter choices; payer, provider, and encounter filters apply.");
+ const start=$("start").value,end=$("end").value;
+ const periods=start&&end?completeQuarters(start>bounds[0]?start:bounds[0],end<bounds[1]?end:bounds[1]):[];
+ if(periods.length<2)return add(p,note("Select a report date range containing at least two full quarters."));
+ const lookup=new Map(periods.map(period=>[period.id,period]));
+ if(!quarterChoice||quarterChoice.some(id=>!lookup.has(id)))quarterChoice=periods.slice(-2).map(period=>period.id);
+ const controls=el("div","quarter-controls"),result=el("div");
+ const show=()=>result.replaceChildren(comparisonResult(...quarterChoice.map(id=>lookup.get(id))));
+ ["Baseline quarter","Comparison quarter"].forEach((name,index)=>{
+  const select=el("select");
+  for(const period of periods){
+   const option=el("option",null,period.label);
+   option.value=period.id;
+   select.append(option);
+  }
+  select.value=quarterChoice[index];
+  select.addEventListener("change",()=>{quarterChoice[index]=select.value;show();});
+  controls.append(add(el("label",null,name),select));
+ });
+ result.setAttribute("aria-live","polite");
+ show();
+ return add(p,controls,result);
+}
+
+function billingWorkflow(){
+ const p=panel("Encounter-to-billing workflow","Uses all claims in the validated source. Report filters do not change these aggregates.");
+ const hours=seconds=>(seconds/3600).toLocaleString("en-US",{maximumFractionDigits:1,minimumFractionDigits:1});
+ const summary=data.workflow.map(group=>[
+  label(group.encounter_type),n(group.claim_count),hours(group.p50_seconds),hours(group.p90_seconds),
+  n(group.submitted_before_discharge),pct(rate(group.submitted_before_discharge,group.claim_count)),
+ ]);
+ const grid=table(["Encounter type","Linked claims","Median hours","P90 hours","Submitted before discharge","Share before discharge"],summary,[1,2,3,4,5]);
+ grid.tabIndex=0;
+ grid.setAttribute("role","region");
+ grid.setAttribute("aria-label","Admission-to-submission timing by encounter type");
+ return add(p,
+  note("Hours run from encounter admission to claim submission and include time spent in the encounter."),
+  grid,
+  note("Percentiles use observed durations. The before-discharge share is submissions strictly before discharge divided by linked claims in each encounter type. These are timing observations without a service target."),
+ );
+}
+
 function renderReport(){
  $("title").textContent=pages[page][0];$("description").textContent=pages[page][1];document.title="RCM360 | "+pages[page][0];
  for(const a of document.querySelectorAll("[data-page]")){if(a.dataset.page===page)a.setAttribute("aria-current","page");else a.removeAttribute("aria-current");}
@@ -110,8 +197,8 @@ function renderReport(){
  $("csv").hidden=$("investigation").hidden;
  let content;
  if(page==="overview")content=[overviewBento()];
- else if(page==="denials")content=[grid(trend(rows,"denial"),reasons(rows)),grid(reasons(rows,true),ranked(rows.filter(x=>x.status==="denied"),"payer","Denied billed amount by payer","billed_amount","risk")),heat(rows,"month","Monthly denial rate by payer")];
- else if(page==="revenue")content=[grid(trend(rows,"amount"),ranked(rows,"payer","Assigned patient responsibility by payer","patient_responsibility","",10,"Assigned amount, not patient cash received.")),timing(rows),reconcile(rows),note("The synthetic source includes payer-payment amounts under self_pay. No observation cutoff, currency, adjustment ledger or patient-payment transactions are available.")];
+ else if(page==="denials")content=[quarterComparison(),grid(trend(rows,"denial"),reasons(rows)),grid(reasons(rows,true),ranked(rows.filter(x=>x.status==="denied"),"payer","Denied billed amount by payer","billed_amount","risk")),heat(rows,"month","Monthly denial rate by payer")];
+ else if(page==="revenue")content=[grid(trend(rows,"amount"),ranked(rows,"payer","Assigned patient responsibility by payer","patient_responsibility","",10,"Assigned amount, not patient cash received.")),timing(rows),billingWorkflow(),reconcile(rows),note("The synthetic source includes payer-payment amounts under self_pay. No observation cutoff, currency, adjustment ledger or patient-payment transactions are available.")];
  else if(page==="performance")content=[grid(ranked(rows,"payer","Payer payments by payer","payer_paid_amount"),ranked(rows,"provider_id","Provider claim volume (top 10)","count")),scatter(rows),heat(rows,"encounter","Denial rate by payer and encounter type"),compare(rows,"payer","Payer performance summary"),compare(rows,"provider_id","Provider performance summary")];
  else content=qa();$("report").replaceChildren(...content);}
 function refresh(){const f={start:$("start").value,end:$("end").value,payer:$("payer").value,provider:$("provider").value,encounter:$("encounter").value};const valid=f.start&&f.end&&f.start<=f.end;rows=valid?filter(data.records,f):[];index=0;$("cohort").textContent=valid?n(rows.length)+" of "+n(data.records.length)+" claims match the report filters.":"Choose a valid date range.";render();renderClaims();}
@@ -119,7 +206,7 @@ function renderClaims(){matches=search(rows,$("search").value,$("status").value,
 function openClaim(r){$("claim-title").textContent=r.claim_id;const p=el("div","details-grid");for(const f of ["submitted_at","payer","provider_id","encounter_type","status",...AMOUNTS,"denial_reason","paid_at","denied_at","submission_to_payment_days"]){let v=r[f];if(AMOUNTS.includes(f))v=money(cents(v));if(f==="submission_to_payment_days"&&v!==null)v=days(Number(v));p.append(add(el("div"),el("div","small",label(f)),el("strong",null,v??"—")));}$("claim-detail").replaceChildren(p);$("dialog").showModal();}
 function exportCsv(){const u=URL.createObjectURL(new Blob([csv(matches)],{type:"text/csv;charset=utf-8"})),a=el("a");a.href=u;a.download="rcm360-filtered-claims.csv";document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),1000);}
 function choose(){const k=location.hash.slice(1);page=Object.hasOwn(pages,k)?k:"overview";if(data){renderReport();window.scrollTo({top:0,behavior:"auto"});}}
-function reset(){$("start").value=bounds[0];$("end").value=bounds[1];for(const id of ["payer","provider","encounter","search","status"])$(id).value="";$("sort").value="newest";refresh();}
+function reset(){quarterChoice=null;$("start").value=bounds[0];$("end").value=bounds[1];for(const id of ["payer","provider","encounter","search","status"])$(id).value="";$("sort").value="newest";refresh();}
 function error(message,err){console.error(message,err);$("loading").textContent=message;$("loading").className="error";$("loading").setAttribute("role","alert");$("loading").hidden=false;}
 async function start(){try{const response=await fetch(new URL("../data/snapshot.json?v=__REV__",import.meta.url),{cache:"no-cache"});if(!response.ok)throw Error("HTTP "+response.status);data=validate(await response.json());}catch(err){error("Validated claim data could not be loaded. Refresh or consult the source repository.",err);return;}
  try{const dates=data.records.map(x=>x.submitted_at.slice(0,10)).sort();bounds=[dates[0],dates.at(-1)];for(const id of ["start","end"]){$(id).min=bounds[0];$(id).max=bounds[1];}
