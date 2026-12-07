@@ -1,6 +1,6 @@
 # RCM360
 
-**An auditable healthcare revenue cycle analytics and data quality project.**
+**Healthcare Revenue Cycle, Financial & Operational Analytics**
 
 [![Python](https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
 [![PostgreSQL](https://img.shields.io/badge/Database-PostgreSQL-4169E1?logo=postgresql&logoColor=white)](https://www.postgresql.org/)
@@ -99,7 +99,7 @@ flowchart LR
 
 Payment percentiles use PostgreSQL `percentile_disc` semantics: they select observed values and do not interpolate. The results describe the paid subset, not cohort-wide turnaround or claim aging.
 
-## Expanded analysis and Power BI
+## Expanded analysis and Power BI workflow
 
 The dashboard adds a provider volume-versus-denial-rate scatter plot, a payer-by-submission-month denial-rate heatmap, and denial-reason billed exposure. All are derived at claim grain from the same filtered synthetic export, with explicit denominators and small-cohort cautions.
 
@@ -107,7 +107,7 @@ The quarterly comparison uses the selected full submission quarters and the repo
 
 The encounter workflow panel reports the median and P90 time from encounter admission to claim submission, and the number and share submitted before discharge. It describes the full source population independently of the report filters. The verified source contains **278 pre-discharge submissions across 4,737 linked claims**.
 
-The project owner completed the Power BI analysis and visualizations before building the web dashboard. The [Power BI handoff](docs/POWER_BI_HANDOFF.md) documents the fact export, reconciliation manifest, and DAX measures.
+The Power BI analysis and visualizations were completed before findings were presented in the public web dashboard. The [Power BI handoff](docs/POWER_BI_HANDOFF.md) documents how to reproduce the local fact CSV and reconciliation manifest and defines the core DAX measures.
 
 ## Technology stack
 
@@ -117,7 +117,7 @@ The project owner completed the Power BI analysis and visualizations before buil
 | Relational analysis | PostgreSQL, SQL, SQLAlchemy, Psycopg |
 | QA and reconciliation | PostgreSQL checks, deterministic injected cases, Python `Decimal` |
 | Public dashboard | HTML, CSS, JavaScript, SVG, JSON, GitHub Pages |
-| Business intelligence | Power BI, DAX, reconciled claim dataset export |
+| Business intelligence and exploratory analysis | Power BI, DAX, reconciled claim dataset export |
 | Exploratory analysis | Jupyter, Matplotlib, Seaborn |
 | Tests and SQL parsing | Pytest, Pglast |
 
