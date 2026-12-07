@@ -1,10 +1,42 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light"><meta name="description" content="RCM360 healthcare revenue cycle analytics and data quality"><title>RCM360 | Healthcare Revenue Cycle Analytics</title><link rel="stylesheet" href="./assets/styles.css?v=__REV__"><script type="module" src="./assets/app.mjs?v=__REV__"></script></head>
 <body><a class="skip" href="#main">Skip to report</a>
-<aside class="sidebar"><a class="brand" href="#overview"><span class="mark" aria-hidden="true">R</span><span>RCM360<small>REVENUE CYCLE ANALYTICS</small></span></a><p class="nav-label">REPORTS</p><nav aria-label="Report pages"><a data-page="overview" href="#overview">Executive overview</a><a data-page="denials" href="#denials">Claims &amp; denials</a><a data-page="revenue" href="#revenue">Revenue &amp; payments</a><a data-page="performance" href="#performance">Payer &amp; provider</a><a data-page="quality" href="#quality">Data quality &amp; QA</a></nav><div class="side-foot">Synthetic healthcare dataset<br><a href="https://github.com/emam26/RCM360-Healthcare-Analytics">Project repository ↗</a></div></aside>
-<main id="main"><header class="hero"><div><p class="eyebrow">HEALTHCARE / BUSINESS INTELLIGENCE</p><h1 id="title">Executive overview</h1><p id="description">Explore claim performance and operational priorities.</p></div><a class="repo" href="https://github.com/emam26/RCM360-Healthcare-Analytics">GitHub ↗</a></header>
+<aside class="sidebar">
+  <a class="brand" href="#overview">
+    <span class="mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg></span>
+    <span>RCM360<small>Revenue analytics</small></span>
+  </a>
+  <nav aria-label="Report pages">
+    <a data-page="overview" href="#overview">Executive overview</a>
+    <a data-page="denials" href="#denials">Claims &amp; denials</a>
+    <a data-page="revenue" href="#revenue">Revenue &amp; payments</a>
+    <a data-page="performance" href="#performance">Payer &amp; provider</a>
+    <a data-page="quality" href="#quality">Data quality &amp; QA</a>
+  </nav>
+</aside>
+<main id="main">
+<header class="hero">
+  <div><h1 id="title">Executive overview</h1><p id="description">Explore claim performance and operational priorities.</p></div>
+  <button class="primary export" id="csv" type="button" disabled hidden>Export claims CSV</button>
+</header>
 <p id="loading" role="status" aria-live="polite">Loading validated claim data…</p><noscript>JavaScript is needed for interactive reporting. See the project repository for the source analysis.</noscript>
-<div id="dashboard" hidden><form id="filters" class="panel"><div class="panel-heading"><strong>Report filters</strong><button type="button" id="reset">Reset filters</button></div><div class="filters"><label>From<input id="start" type="date" required></label><label>To<input id="end" type="date" required></label><label>Insurance payer<select id="payer"><option value="">All payers</option></select></label><label>Provider<select id="provider"><option value="">All providers</option></select></label><label>Encounter type<select id="encounter"><option value="">All types</option></select></label></div><p id="cohort" class="muted" role="status" aria-live="polite"></p></form>
+<div id="dashboard" hidden>
+<div id="overview-banner" class="health-banner">
+  <span class="health-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M12 3v7m0 4v7M3 12h7m4 0h7M2 12h5l2-4 4 8 3-5h6"/></svg></span>
+  <div><strong>Healthcare revenue cycle</strong><small>Claims · payments · denial patterns</small></div>
+  <svg class="health-art" viewBox="0 0 300 56" fill="none" aria-hidden="true"><path d="M2 30h68l10-2 9-17 13 31 14-23 10 11h63l9-2 9-15 13 28 12-22 10 11h58m-31-21v18m-9-9h18" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+</div>
+<form id="filters" class="panel" aria-label="Report filters">
+  <div class="filters">
+    <label>From<input id="start" type="date" required></label>
+    <label>To<input id="end" type="date" required></label>
+    <label>Insurance payer<select id="payer"><option value="">All payers</option></select></label>
+    <label>Provider<select id="provider"><option value="">All providers</option></select></label>
+    <label>Encounter type<select id="encounter"><option value="">All types</option></select></label>
+    <button type="button" id="reset">Reset filters</button>
+  </div>
+</form>
+<p id="cohort" class="muted" role="status" aria-live="polite"></p>
 <div id="kpis" class="kpis"></div><div id="report"></div>
-<section id="investigation" class="panel"><div class="panel-heading"><div><p class="eyebrow">CLAIM INVESTIGATION</p><h2>Explore individual claims</h2></div><button class="primary" id="csv" type="button">Export filtered CSV</button></div><div class="search-grid"><label>Search claims<input type="search" id="search" placeholder="Claim ID, payer, provider or reason"></label><label>Claim status<select id="status"><option value="">All statuses</option><option value="paid">Paid</option><option value="denied">Denied</option><option value="pending">Pending</option></select></label><label>Sort by<select id="sort"><option value="newest">Newest submission</option><option value="billed">Highest billed</option><option value="payment">Highest payer payment</option></select></label></div><div id="claim-table"></div><div class="pagination"><button id="prev" type="button">Previous</button><span id="page-count" role="status" aria-live="polite"></span><button id="next" type="button">Next</button></div></section><footer>RCM360 · Synthetic healthcare revenue cycle case study · <a href="https://github.com/emam26/RCM360-Healthcare-Analytics/blob/main/docs/data_contract.md">Data definitions &amp; methodology</a></footer></div></main>
+<section id="investigation" class="panel"><div class="panel-heading"><h2>Explore individual claims</h2></div><div class="search-grid"><label>Search claims<input type="search" id="search" placeholder="Claim ID, payer, provider or reason"></label><label>Claim status<select id="status"><option value="">All statuses</option><option value="paid">Paid</option><option value="denied">Denied</option><option value="pending">Pending</option></select></label><label>Sort by<select id="sort"><option value="newest">Newest submission</option><option value="billed">Highest billed</option><option value="payment">Highest payer payment</option></select></label></div><div id="claim-table"></div><div class="pagination"><button id="prev" type="button">Previous</button><span id="page-count" role="status" aria-live="polite"></span><button id="next" type="button">Next</button></div></section><footer>RCM360 · Synthetic healthcare data · <a href="https://github.com/emam26/RCM360-Healthcare-Analytics/blob/main/docs/data_contract.md">Data definitions</a> · <a href="https://github.com/emam26/RCM360-Healthcare-Analytics">Project repository</a></footer></div></main>
 <dialog id="dialog"><div class="panel-heading"><h2 id="claim-title">Claim detail</h2><button id="close" type="button">Close</button></div><div id="claim-detail"></div></dialog></body></html>

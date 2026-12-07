@@ -22,13 +22,24 @@ function trend(r,mode){
  const p=panel(title,denials?"Submission cohorts; no observation cutoff or maturity window is supplied.":"Grouped by claim submission month.");
  if(!r.length)return add(p,note("No matching claims."));
  const ms=months(),g=new Map(group(r,"month").map(x=>[x.label,x])),v=ms.map(k=>g.get(k)||summarize([]));
- const series=financial?[["Billed","#8784b5",v.map(m=>m.billed_amount/100)],["Payer payments","#5145b8",v.map(m=>m.payer_paid_amount/100)]]:[[denials?"Denial rate":"Claims",denials?"#a43b53":"#5145b8",v.map(m=>denials?m.denialRate:m.count)]];
- const w=720,h=300,l=79,t=20,b=48,rr=22,max=Math.max(denials?.1:1,...series.flatMap(s=>s[2].filter(x=>x!==null)))*1.08,x=i=>l+(ms.length===1?.5:i/(ms.length-1))*(w-l-rr),y=a=>h-b-a/max*(h-t-b),c=chart(title,w,h);
+ const series=financial?[["Billed","#7867af",v.map(m=>m.billed_amount/100)],["Payer payments","#5142a6",v.map(m=>m.payer_paid_amount/100)]]:[[denials?"Denial rate":"Claims",denials?"#a83c56":"#5142a6",v.map(m=>denials?m.denialRate:m.count)]];
+ const w=720,h=300,l=92,t=20,b=48,rr=38,max=Math.max(denials?.1:1,...series.flatMap(s=>s[2].filter(x=>x!==null)))*1.08,x=i=>l+(ms.length===1?.5:i/(ms.length-1))*(w-l-rr),y=a=>h-b-a/max*(h-t-b),c=chart(title,w,h);
  for(let i=0;i<=4;i++){const a=max*i/4,py=y(a);c.append(svg("line",{x1:l,y1:py,x2:w-rr,y2:py,class:"chart-grid"}),svg("text",{x:l-8,y:py+4,"text-anchor":"end",class:"chart-text"},denials?(a*100).toFixed(1)+"%":n(Math.round(a))));}
  c.append(svg("path",{d:"M"+l+" "+t+" V"+(h-b)+" H"+(w-rr),fill:"none",class:"chart-axis"}));
  ms.forEach((m,i)=>{if(i%Math.max(1,Math.ceil(ms.length/6))===0||i===ms.length-1)c.append(svg("text",{x:x(i),y:h-b+20,"text-anchor":"middle",class:"chart-text"},m));});
- for(const [name,color,values] of series){let path="",open=false;values.forEach((a,i)=>{if(a===null){open=false;return;}path+=(open?" L":" M")+x(i)+" "+y(a);open=true;});c.append(svg("path",{d:path,fill:"none",stroke:color,"stroke-width":2.2}));values.forEach((a,i)=>{if(a===null)return;const point=svg("circle",{cx:x(i),cy:y(a),r:4,fill:color});point.append(svg("title",{},ms[i]+" · "+name+": "+(denials?pct(a):financial?money(Math.round(a*100)):n(a))));c.append(point);});}
- p.append(c);for(const [name,color] of series){const key=el("span",null,"● "+name+"  ");key.style.color=color;p.append(key);}
+ const legend=el("div","chart-legend");
+ for(const [name,color,values] of series){
+  const dashed=name==="Billed";
+  let path="",open=false;
+  values.forEach((a,i)=>{if(a===null){open=false;return;}path+=(open?" L":" M")+x(i)+" "+y(a);open=true;});
+  c.append(svg("path",{d:path,fill:"none",stroke:color,"stroke-width":2.5,"stroke-dasharray":dashed?"6 4":"none"}));
+  values.forEach((a,i)=>{if(a===null)return;const point=svg("circle",{cx:x(i),cy:y(a),r:4,fill:color});point.append(svg("title",{},ms[i]+" · "+name+": "+(denials?pct(a):financial?money(Math.round(a*100)):n(a))));c.append(point);});
+  const sample=el("i",dashed?"legend-line dashed":"legend-line");
+  sample.style.setProperty("--series-color",color);
+  sample.setAttribute("aria-hidden","true");
+  legend.append(add(el("span"),sample,name));
+ }
+ p.append(c,legend);
  return add(p,details("View monthly values",table(["Month","Claims","Denied","Rate","Billed","Payer payment"],ms.map((m,i)=>[m,n(v[i].count),n(v[i].denied),pct(v[i].denialRate),money(v[i].billed_amount),money(v[i].payer_paid_amount)]),[1,2,3,4,5])));
 }
 function ranked(r,key,title,metric,tone="",limit=10,caption=""){const p=panel(title,caption),g=group(r,key).sort((a,b)=>b[metric]-a[metric]||a.label.localeCompare(b.label)).slice(0,limit);if(!g.length)return add(p,note("No matching records."));const max=g[0][metric];for(const v of g)p.append(bar(label(v.label),v[metric],max,metric==="count"?n(v[metric]):money(v[metric]),n(v.count)+" claims",tone));return p;}
@@ -44,7 +55,13 @@ function qa(){const o=data.quality.original,t=data.quality.injected_test,p=panel
  q.append(add(el("div","kpis"),kpi("Expected defects",n(t.summary.expected_findings),"Injected cases"),kpi("Detected",n(t.summary.detected_findings),"Detected test defects","good"),kpi("Missed",n(t.summary.missed_findings),"Missed test defects")),table(["Rule","Expected","Detected","Missed","Result"],t.rules.map(x=>[x.rule_id,n(x.expected_count),n(x.detected_count),n(x.missed_count),label(x.result)]),[1,2,3]));
  const ids=new Set(rows.map(x=>x.claim_id)),issues=o.issues.filter(x=>ids.has(x.record_ref));e.append(issues.length?table(["Rule","Claim","Severity","Action"],issues.map(x=>[x.rule_id,x.record_ref,x.severity,x.recommended_action])):note("No original-source claim exceptions match the selected cohort."));return [p,e,q];}
 function render(){const m=summarize(rows),ids=new Set(rows.map(x=>x.claim_id)),linked=new Set(data.quality.original.issues.filter(x=>ids.has(x.record_ref)).map(x=>x.record_ref));$("kpis").replaceChildren(kpi("Total claims",n(m.count),"Selected cohort"),kpi("Billed amount",money(m.billed_amount),"Source units"),kpi("Payer payments",money(m.payer_paid_amount),"Source-reported amount"),kpi("Denied claims",n(m.denied),"Observed status","risk"),kpi("Observed denial rate",pct(m.denialRate),n(m.denied)+" / "+n(m.count)+" claims","risk"),kpi("Claims with QA findings",n(linked.size),"Linked original findings","good"));renderReport();}
-function renderReport(){$("title").textContent=pages[page][0];$("description").textContent=pages[page][1];document.title="RCM360 | "+pages[page][0];for(const a of document.querySelectorAll("[data-page]")){if(a.dataset.page===page)a.setAttribute("aria-current","page");else a.removeAttribute("aria-current");}$("investigation").hidden=page==="quality";let content;
+function renderReport(){
+ $("title").textContent=pages[page][0];$("description").textContent=pages[page][1];document.title="RCM360 | "+pages[page][0];
+ for(const a of document.querySelectorAll("[data-page]")){if(a.dataset.page===page)a.setAttribute("aria-current","page");else a.removeAttribute("aria-current");}
+ $("overview-banner").hidden=page!=="overview";
+ $("investigation").hidden=page==="quality";
+ $("csv").hidden=$("investigation").hidden;
+ let content;
  if(page==="overview")content=[grid(trend(rows,"amount"),reasons(rows)),grid(statusChart(rows),watch(rows)),trend(rows,"volume")];
  else if(page==="denials")content=[grid(trend(rows,"denial"),reasons(rows)),grid(reasons(rows,true),ranked(rows.filter(x=>x.status==="denied"),"payer","Denied billed amount by payer","billed_amount","risk")),heat(rows,"month","Monthly denial rate by payer")];
  else if(page==="revenue")content=[grid(trend(rows,"amount"),ranked(rows,"payer","Assigned patient responsibility by payer","patient_responsibility","",10,"Assigned amount, not patient cash received.")),timing(rows),reconcile(rows),note("The synthetic source includes payer-payment amounts under self_pay. No observation cutoff, currency, adjustment ledger or patient-payment transactions are available.")];
