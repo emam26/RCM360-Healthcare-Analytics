@@ -39,13 +39,6 @@ DESCRIPTIONS = (
 GLOBAL_FILTER_FIELDS = ("payer", "provider_id", "encounter_type")
 FILTER_LABELS = {"payer": "Insurance payer", "provider_id": "Provider", "encounter_type": "Encounter type"}
 FILTER_PLACEHOLDERS = {"payer": "Any payer", "provider_id": "Any provider", "encounter_type": "Any type"}
-NAV_MARKS = {
-    "Executive overview": "▦",
-    "Claims & denials": "↗",
-    "Revenue & payments": "◒",
-    "Payer & provider": "⇄",
-    "Data quality & QA": "✓",
-}
 PAGE_SIZE = 6
 REPORT_PERIOD_KEY = "report_period"
 TABLE_STATUSES = ("All statuses", "Paid", "Denied", "Pending")
@@ -315,7 +308,7 @@ def missing_quality_metrics() -> None:
 
 def overview(rows: tuple[Claim, ...], filters: ClaimFilters, qa_issues: list[dict]) -> None:
     trend, reasons = st.columns([1.7, 1])
-    with trend.container(border=True):
+    with trend.container(border=True, key="rcm-panel-overview-trend"):
         heading, selector = st.columns([3, 1], vertical_alignment="center")
         mode = selector.selectbox(
             "Trend metric", ["Financial", "Claim volume"],
@@ -326,17 +319,17 @@ def overview(rows: tuple[Claim, ...], filters: ClaimFilters, qa_issues: list[dic
         st.caption("Grouped by claim submission month.")
         monthly_chart(rows, filters.start, filters.end, "volume" if mode == "Claim volume" else "amount", "overview_trend")
     denied = tuple(claim for claim in rows if claim.status == "denied")
-    with reasons.container(border=True):
+    with reasons.container(border=True, key="rcm-panel-overview-reasons"):
         st.subheader("Top denial reasons")
         ranked_chart(
             Counter(claim.denial_reason for claim in denied if claim.denial_reason),
             "denial_reason", "overview_reasons", color=LAVENDER,
         )
     status, watch = st.columns(2)
-    with status.container(border=True):
+    with status.container(border=True, key="rcm-panel-overview-status"):
         st.subheader("Claim status distribution")
         status_chart(rows, "overview_status")
-    with watch.container(border=True):
+    with watch.container(border=True, key="rcm-panel-overview-watch"):
         st.subheader("Operational watchlist")
         denial_watchlist(denied, qa_issues)
 
@@ -344,7 +337,7 @@ def overview(rows: tuple[Claim, ...], filters: ClaimFilters, qa_issues: list[dic
 def denials(rows: tuple[Claim, ...], filters: ClaimFilters) -> None:
     denied = tuple(claim for claim in rows if claim.status == "denied")
     trend, reasons = st.columns([1.7, 1])
-    with trend.container(border=True):
+    with trend.container(border=True, key="rcm-panel-denial-trend"):
         st.subheader("Denial rate over time")
         st.caption(MATURITY)
         monthly_chart(rows, filters.start, filters.end, "denials", "denial_trend")
@@ -358,7 +351,7 @@ def denials(rows: tuple[Claim, ...], filters: ClaimFilters) -> None:
         if monthly_counts:
             with st.expander("Monthly denominators"):
                 st.dataframe(pd.DataFrame(monthly_counts), hide_index=True)
-    with reasons.container(border=True):
+    with reasons.container(border=True, key="rcm-panel-denial-reasons"):
         st.subheader("Denial reasons")
         st.caption("Recorded denied-claim count · select a reason to filter")
         ranked_chart(
@@ -368,12 +361,12 @@ def denials(rows: tuple[Claim, ...], filters: ClaimFilters) -> None:
         with st.expander("Cumulative denial-reason analysis"):
             pareto_chart(rows, "denial_reasons_pareto")
     denied_value, status = st.columns(2)
-    with denied_value.container(border=True):
+    with denied_value.container(border=True, key="rcm-panel-denial-value"):
         st.subheader("Denied billed value by payer")
         st.caption("Gross billed charges on claims with observed denied status.")
         values = {payer: summarize(claims).billed for payer, claims in group_by(denied, "payer").items()}
         ranked_chart(values, "payer", "denial_payer", color=RED, formatter=money, axis_format="$,.0f")
-    with status.container(border=True):
+    with status.container(border=True, key="rcm-panel-denial-status"):
         st.subheader("Claim status distribution")
         status_chart(rows, "denial_status")
     with st.expander("Compare observed denial rates by payer and provider"):
@@ -384,11 +377,11 @@ def denials(rows: tuple[Claim, ...], filters: ClaimFilters) -> None:
 def revenue(rows: tuple[Claim, ...], filters: ClaimFilters) -> None:
     st.caption(f"{SELF_PAY} Patient responsibility is an assigned amount; the source has no patient-payment transactions.")
     trend, assigned = st.columns([1.7, 1])
-    with trend.container(border=True):
+    with trend.container(border=True, key="rcm-panel-revenue-trend"):
         st.subheader("Billing & payment trends")
         st.caption("Monthly submitted charges and source-reported payer payments.")
         monthly_chart(rows, filters.start, filters.end, "amount", "revenue_trend")
-    with assigned.container(border=True):
+    with assigned.container(border=True, key="rcm-panel-revenue-responsibility"):
         st.subheader("Patient responsibility by payer")
         st.caption("Assigned source amount; not evidence of payment received.")
         values = {payer: summarize(claims).responsibility for payer, claims in group_by(rows, "payer").items()}
@@ -402,11 +395,11 @@ def revenue(rows: tuple[Claim, ...], filters: ClaimFilters) -> None:
 def performance(rows: tuple[Claim, ...]) -> None:
     st.caption(SELF_PAY)
     left, right = st.columns(2)
-    with left.container(border=True):
+    with left.container(border=True, key="rcm-panel-performance-payer"):
         st.subheader("Payer payments by payer")
         values = {payer: summarize(claims).payer_paid for payer, claims in group_by(rows, "payer").items()}
         ranked_chart(values, "payer", "performance_payer", formatter=money, axis_format="$,.0f")
-    with right.container(border=True):
+    with right.container(border=True, key="rcm-panel-performance-provider"):
         st.subheader("Provider claim volume")
         ranked_chart(Counter(claim.provider_id for claim in rows), "provider_id", "performance_provider", color=LAVENDER)
     comparison(rows, "payer", "Payer performance summary")
@@ -440,7 +433,7 @@ def quality_page(
     issue_rows = sorted((row for row in rule_rows if row["issue_count"]),
                         key=lambda item: (-item["issue_count"], item["rule_id"]))[:6]
     left, right = st.columns([1.7, 1])
-    with left.container(border=True):
+    with left.container(border=True, key="rcm-panel-quality-rules"):
         st.subheader("Original rule pass rate")
         st.caption("Rule-level share of tested rows with no finding.")
         if rate_rows:
@@ -457,7 +450,7 @@ def quality_page(
             st.plotly_chart(chart, theme=None, config={"displaylogo": False}, width="stretch")
         else:
             st.info("No original-source rules were evaluated.")
-    with right.container(border=True):
+    with right.container(border=True, key="rcm-panel-quality-exceptions"):
         st.subheader("Exceptions by rule")
         st.caption("Original-source rule findings.")
         if issue_rows:
@@ -477,14 +470,14 @@ def quality_page(
     flagged_ids = {claim.claim_id for claim in rows}.intersection(issues_by_claim)
     encounter_counts = Counter(claim.encounter_type for claim in rows if claim.claim_id in flagged_ids)
     type_card, watch = st.columns(2)
-    with type_card.container(border=True):
+    with type_card.container(border=True, key="rcm-panel-quality-encounters"):
         st.subheader("Flagged claims by encounter type")
         st.caption("Unique claims with linkable claim-level original-source findings.")
         if encounter_counts:
             ranked_chart(encounter_counts, "encounter_type", "qa_encounter_type", color=RED)
         else:
             st.info("No linkable claim-level source findings match the current filters.")
-    with watch.container(border=True):
+    with watch.container(border=True, key="rcm-panel-quality-watch"):
         st.subheader("Operational watchlist")
         denied = tuple(claim for claim in rows if claim.status == "denied")
         selected_issues = [issue for claim_id in flagged_ids for issue in issues_by_claim[claim_id]]
@@ -525,7 +518,7 @@ def open_claim_detail(claim: Claim, issues: list[dict] | None = None) -> None:
 def investigation(
     rows: tuple[Claim, ...], page: int, matches: list[Claim], issues_by_claim: dict[str, list[dict]], quality_available: bool,
 ) -> None:
-    with st.container(border=True):
+    with st.container(border=True, key="rcm-panel-investigation"):
         title = "QA exception register" if page == 4 else "Claim-level investigation"
         caption = (
             "Linkable original-source claim findings; injected-error test details remain separate."
@@ -597,14 +590,11 @@ def render_brand_and_nav() -> str:
         with st.container(key="rcm-brand"):
             st.markdown(
                 '<div class="rcm-brand-mark"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg></div>'
-                '<div><strong>RCM Intelligence</strong><small>Operations analytics</small></div>',
+                '<div><strong>RCM360</strong><small>Revenue analytics</small></div>',
                 unsafe_allow_html=True,
             )
-        with st.container(key="rcm-nav-title"):
-            st.markdown("ANALYTICS WORKSPACE")
         selected_page = st.radio(
-            "Analytics workspace", PAGES, key="report_page", on_change=navigate,
-            format_func=lambda page: f"{NAV_MARKS[page]}   {page}",
+            "Dashboard pages", PAGES, key="report_page", on_change=navigate,
             label_visibility="collapsed",
         )
     return selected_page
@@ -612,8 +602,7 @@ def render_brand_and_nav() -> str:
 
 def render_heading(page: int, export_rows: list[Claim], verified: bool) -> None:
     with st.container(key="rcm-heading"):
-        title, action = st.columns([4.2, 1.6], vertical_alignment="center")
-        title.markdown("<div class='rcm-eyebrow'>Revenue cycle management</div>", unsafe_allow_html=True)
+        title, action = st.columns([4, 1.25], vertical_alignment="center")
         title.title(PAGES[page])
         title.caption(DESCRIPTIONS[page])
         with action.container(key="rcm-heading-action"):
@@ -667,7 +656,7 @@ def render_missing_metrics(page: int) -> None:
 
 
 def placeholder_panel(title: str, message: str) -> None:
-    with st.container(border=True):
+    with st.container(border=True, key=f"rcm-panel-placeholder-{title}"):
         st.subheader(title)
         st.info(message)
 
@@ -726,7 +715,7 @@ def render_missing_analytics(page: int, quality_missing: bool) -> None:
 
 
 def render_missing_investigation(page: int, error: str) -> None:
-    with st.container(border=True):
+    with st.container(border=True, key="rcm-panel-missing-investigation"):
         st.subheader("QA exception register" if page == 4 else "Claim-level investigation")
         st.caption("Search and inspect records after a reconciled claim export is provided.")
         query, status, sort = st.columns([2.5, 1.15, 1.25])
@@ -743,7 +732,10 @@ def render_footer() -> None:
 
 
 def main() -> None:
-    st.set_page_config(page_title="RCM360 | Revenue cycle analytics", page_icon="📊", layout="wide")
+    st.set_page_config(
+        page_title="RCM360 | Revenue cycle analytics", page_icon="📊", layout="wide",
+        initial_sidebar_state="expanded",
+    )
     apply_theme()
     st.session_state.setdefault("drill", None)
     st.session_state.setdefault("claim_table_page", 0)

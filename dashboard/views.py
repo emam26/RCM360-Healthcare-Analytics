@@ -13,12 +13,14 @@ from dashboard.model import (
 )
 
 
-INDIGO = "#5145B8"
-LAVENDER = "#8784B5"
-RED = "#B74660"
-AMBER = "#DBA14A"
-GRID = "#E5E3ED"
-INK = "#26243A"
+INDIGO = "#5142A6"
+LAVENDER = "#7867AF"
+RED = "#A83C56"
+AMBER = "#A76420"
+GRID = "#E8E4EF"
+INK = "#272438"
+MUTED = "#555269"
+CHART_FONT = 'Inter, "Segoe UI", system-ui, sans-serif'
 STATUS_COLORS = {"paid": INDIGO, "denied": RED, "pending": AMBER}
 MATURITY = (
     "The source provides no observation cutoff or completion window. "
@@ -53,10 +55,11 @@ def metric_row(items: list[tuple[str, str, str]], *, key: str = "rcm-kpis") -> N
         cards = []
         for title, value, definition in items:
             lowered = title.casefold()
-            tone = "red" if any(word in lowered for word in ("denial", "finding", "flagged")) else "indigo"
+            is_exception = any(word in lowered for word in ("denial", "denied", "finding", "flagged"))
+            tone = "red" if is_exception else "indigo"
             if "payment" in lowered or "time" in lowered:
                 icon = '<path d="M3 12h3l2.3-6 4.2 12 2.3-6H21"/>'
-            elif "denial" in lowered or "finding" in lowered or "flagged" in lowered:
+            elif is_exception:
                 icon = '<path d="M12 3 2.8 20h18.4L12 3Z"/><path d="M12 9v4m0 3h.01"/>'
             elif "pass" in lowered or "test" in lowered:
                 icon = '<path d="m5 12 4 4L19 6"/><path d="M21 12a9 9 0 1 1-2.64-6.36"/>'
@@ -81,10 +84,11 @@ def figure(height: int = 300) -> go.Figure:
         margin=dict(l=10, r=10, t=12, b=8),
         paper_bgcolor="rgba(0,0,0,0)",
         plot_bgcolor="rgba(0,0,0,0)",
-        font=dict(color=INK, family='Inter, "Segoe UI", system-ui, sans-serif', size=12),
-        legend=dict(orientation="h", y=-0.25, x=0.5, xanchor="center", font=dict(color=INK, size=11)),
-        xaxis=dict(automargin=True, gridcolor=GRID, tickfont=dict(color=INK, size=10), title_font=dict(color=INK)),
-        yaxis=dict(automargin=True, gridcolor=GRID, tickfont=dict(color=INK, size=10), title_font=dict(color=INK)),
+        font=dict(color=INK, family=CHART_FONT, size=12),
+        hoverlabel=dict(bgcolor="#FFFFFF", bordercolor="#DAD6E5", font=dict(color=INK, size=13)),
+        legend=dict(orientation="h", y=-0.22, x=0.5, xanchor="center", font=dict(color=INK, size=12)),
+        xaxis=dict(automargin=True, gridcolor=GRID, tickfont=dict(color=MUTED, size=11), title_font=dict(color=INK)),
+        yaxis=dict(automargin=True, gridcolor=GRID, tickfont=dict(color=MUTED, size=11), title_font=dict(color=INK)),
     )
 
 
@@ -106,7 +110,8 @@ def monthly_chart(claims, start: date, end: date, mode: str, key: str) -> None:
     if mode == "volume":
         chart.add_scatter(
             x=months, y=[item.count for item in series], name="Submitted claims",
-            mode="lines+markers", line=dict(color=INDIGO), fill="tozeroy",
+            mode="lines+markers", line=dict(color=INDIGO, width=2.5), fill="tozeroy",
+            fillcolor="rgba(81,66,166,0.12)",
             hovertemplate="%{x|%B %Y}<br>%{y:,} submitted claims<extra></extra>",
         )
         chart.update_yaxes(rangemode="tozero", tickformat=",d")
@@ -120,12 +125,14 @@ def monthly_chart(claims, start: date, end: date, mode: str, key: str) -> None:
         )
         chart.update_yaxes(rangemode="tozero", tickformat=".0%")
     else:
-        for name, field, color in (("Billed", "billed", LAVENDER), ("Payer payments", "payer_paid", INDIGO)):
+        for name, field, color, dash in (
+            ("Billed", "billed", LAVENDER, "dash"), ("Payer payments", "payer_paid", INDIGO, "solid"),
+        ):
             totals = [getattr(item, field) for item in series]
             chart.add_scatter(
                 x=months, y=[float(amount) for amount in totals], name=name,
                 customdata=[money(amount) for amount in totals], mode="lines+markers",
-                line=dict(color=color),
+                line=dict(color=color, width=2.5, dash=dash),
                 hovertemplate=f"%{{x|%B %Y}}<br>{name}: %{{customdata}}<extra></extra>",
             )
         chart.update_yaxes(rangemode="tozero", tickprefix="$")
@@ -175,10 +182,14 @@ def ranked_chart(
     chart.add_bar(
         x=[float(values[item]) for item in shown], y=names,
         marker_color=color, orientation="h", text=texts, textposition="outside",
-        textfont=dict(color=INK, size=11), cliponaxis=False,
+        textfont=dict(color=INK, size=12), cliponaxis=False,
         customdata=list(zip(shown, texts)), hovertemplate="%{y}<br>%{customdata[1]}<extra></extra>",
     )
-    chart.update_xaxes(tickformat=axis_format, rangemode="tozero")
+    lower = min(0.0, float(values[shown[0]]))
+    upper = max(0.0, float(values[shown[-1]]))
+    padding = (upper - lower) * 0.18
+    axis_range = [lower - padding if lower < 0 else 0, upper + padding if upper > 0 else 0]
+    chart.update_xaxes(tickformat=axis_format, range=axis_range if padding else [0, 1])
     chart.update_yaxes(showgrid=False, type="category")
     st.plotly_chart(
         chart, key=key, theme=None, selection_mode="points",
@@ -259,7 +270,7 @@ def status_chart(claims, key: str) -> None:
 
 
 def comparison(claims, field: str, title: str) -> None:
-    with st.container(border=True):
+    with st.container(border=True, key=f"rcm-panel-comparison-{field}"):
         st.subheader(title)
         groups = group_by(claims, field)
         if not groups:
@@ -284,7 +295,7 @@ def comparison(claims, field: str, title: str) -> None:
 
 
 def payment_timing_comparison(claims) -> None:
-    with st.container(border=True):
+    with st.container(border=True, key="rcm-panel-payment-timing"):
         st.subheader("Submission-to-payment timing by payer")
         st.caption(
             "Discrete P50 and P90 of recorded days for paid claims only, matching SQL Q17. "
@@ -318,7 +329,7 @@ def payment_timing_comparison(claims) -> None:
 
 
 def status_reconciliation(claims) -> None:
-    with st.container(border=True):
+    with st.container(border=True, key="rcm-panel-financial-reconciliation"):
         st.subheader("Financial reconciliation by claim status")
         st.caption(
             "Each amount column sums a separate source field. Assigned patient responsibility records an "
@@ -338,7 +349,7 @@ def status_reconciliation(claims) -> None:
 
 
 def denial_heatmap(claims) -> None:
-    with st.container(border=True):
+    with st.container(border=True, key="rcm-panel-denial-heatmap"):
         st.subheader("Observed denial rate by payer and encounter type")
         st.caption(
             f"An asterisk marks fewer than {SMALL_SAMPLE_THRESHOLD} claims. Rates in these cells can change sharply "
@@ -369,7 +380,8 @@ def denial_heatmap(claims) -> None:
         chart = figure(305)
         chart.add_heatmap(
             x=[label(item) for item in types], y=payers, z=values, text=texts, texttemplate="%{text}",
-            customdata=details, zmin=0, zmax=1, colorscale=[[0, "#EFEDFC"], [1, INDIGO]],
+            customdata=details, zmin=0, zmax=1, colorscale=[[0, "#F4F1FC"], [1, "#AD9DE4"]],
+            textfont=dict(color=INK),
             colorbar=dict(tickformat=".0%"), hoverongaps=False,
             hovertemplate=("%{y} · %{x}<br>%{z:.2%} observed denial rate"
                            "<br>%{customdata[1]:,} denied / %{customdata[0]:,} claims%{customdata[2]}<extra></extra>"),
