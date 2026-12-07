@@ -99,11 +99,11 @@ flowchart LR
 
 Payment percentiles use PostgreSQL `percentile_disc` semantics: they select observed values and do not interpolate. The results describe the paid subset, not cohort-wide turnaround or claim aging.
 
-## Expanded analysis and Power BI preparation
+## Expanded analysis and Power BI workflow
 
 The dashboard adds a provider volume-versus-denial-rate scatter plot, a payer-by-submission-month denial-rate heatmap, and denial-reason billed exposure. All are derived at claim grain from the same filtered synthetic export, with explicit denominators and small-cohort cautions.
 
-A reproducible [Power BI handoff](docs/POWER_BI_HANDOFF.md) creates a local fact CSV and reconciliation manifest from the validated export. The Power BI report itself is not yet built.
+Power BI is used for exploratory analysis of the reconciled claims data before findings are presented in the public web dashboard. A reproducible [Power BI handoff](docs/POWER_BI_HANDOFF.md) creates a local fact CSV and reconciliation manifest from the validated export.
 
 ## Technology stack
 
@@ -113,7 +113,7 @@ A reproducible [Power BI handoff](docs/POWER_BI_HANDOFF.md) creates a local fact
 | Relational analysis | PostgreSQL, SQL, SQLAlchemy, Psycopg |
 | QA and reconciliation | PostgreSQL checks, deterministic injected cases, Python `Decimal` |
 | Public dashboard | HTML, CSS, JavaScript, SVG, JSON, GitHub Pages |
-| Business intelligence (in preparation) | Power BI, DAX, reconciled claim dataset export |
+| Business intelligence and exploratory analysis | Power BI, DAX, reconciled claim dataset export |
 | Exploratory analysis | Jupyter, Matplotlib, Seaborn |
 | Tests and SQL parsing | Pytest, Pglast |
 
