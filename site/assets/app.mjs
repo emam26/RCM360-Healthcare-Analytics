@@ -8,7 +8,26 @@ function add(x,...children){x.append(...children);return x;}
 function note(text){return el("p","note",text);}
 function panel(title,caption){const p=add(el("article","panel"),el("h2",null,title));if(caption)p.append(note(caption));return p;}
 function grid(...items){return add(el("div","grid"),...items);}
-function kpi(title,value,foot,tone=""){return add(el("div","kpi"),el("div","kpi-label",title),el("div","kpi-value "+tone,value),el("div","kpi-note",foot));}
+const KPI_ICON_PATHS={
+ claims:"M7 3h10a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Zm2 5h6m-6 4h6m-6 4h4",
+ billed:"M6 3h12v18l-3-2-3 2-3-2-3 2V3Zm3 5h6m-6 4h6m-6 4h3",
+ payments:"M4 7h16a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1Zm-1 4h18m-13 4h3",
+ denied:"M12 3 2.6 20h18.8L12 3Zm0 6v4m0 3h.01",
+ rate:"M19 5 5 19M9 7a2 2 0 1 1-4 0 2 2 0 0 1 4 0Zm10 10a2 2 0 1 1-4 0 2 2 0 0 1 4 0Z",
+ quality:"M12 3 5 6v5c0 4.5 2.8 7.8 7 10 4.2-2.2 7-5.5 7-10V6l-7-3Zm-3 9 2 2 4-4",
+};
+function kpi(title,value,foot,tone="",metric=""){
+ const heading=add(el("div","kpi-heading"),el("div","kpi-label",title));
+ const card=add(el("div","kpi"),heading,el("div","kpi-value "+tone,value),el("div","kpi-note",foot));
+ if(metric){
+  card.dataset.metric=metric;
+  const icon=svg("svg",{viewBox:"0 0 24 24",fill:"none",stroke:"currentColor","stroke-width":1.75,
+   "stroke-linecap":"round","stroke-linejoin":"round","aria-hidden":"true",focusable:"false"});
+  icon.append(svg("path",{d:KPI_ICON_PATHS[metric]}));
+  heading.append(add(el("span","kpi-icon "+tone),icon));
+ }
+ return card;
+}
 function finding(title,body){return add(el("div","finding"),el("strong",null,title),el("p",null,body));}
 function bar(title,value,max,display,caption="",tone=""){const fill=el("span","fill "+tone);fill.style.width=(max>0?Math.max(0,Math.min(100,value/max*100)):0)+"%";const track=add(el("div","track"),fill);track.setAttribute("aria-hidden","true");const r=add(el("div","bar-row"),add(el("div","bar-label"),el("span",null,title),el("strong",null,display)),track);if(caption)r.append(el("div","small",caption));return r;}
 function table(headers,records,numeric=[]){const t=el("table"),head=el("thead"),hr=el("tr");headers.forEach((h,i)=>{const th=el("th",numeric.includes(i)?"num":null,h);th.scope="col";hr.append(th);});head.append(hr);t.append(head);const body=el("tbody");for(const record of records){const tr=el("tr");record.forEach((v,i)=>{const td=el(i===0?"th":"td",numeric.includes(i)?"num":null);if(i===0)td.scope="row";if(v instanceof Node)td.append(v);else td.textContent=String(v??"—");tr.append(td);});body.append(tr);}t.append(body);return add(el("div","scroll"),t);}
@@ -54,15 +73,43 @@ function qa(){const o=data.quality.original,t=data.quality.injected_test,p=panel
  p.append(add(el("div","kpis"),kpi("Source rows",n(o.summary.source_rows),"Seven source tables"),kpi("Checks passed",n(o.summary.rules_passed)+"/"+n(o.summary.rules_total),"Original checks","good"),kpi("Findings",n(o.summary.issues_total),"Original rule findings")),table(["Rule","Table","Tested rows","Findings","Pass rate"],o.rules.map(x=>[x.rule_id,x.source_table,n(x.tested_rows),n(x.issue_count),pct(x.pass_rate===null?null:Number(x.pass_rate))]),[2,3,4]));
  q.append(add(el("div","kpis"),kpi("Expected defects",n(t.summary.expected_findings),"Injected cases"),kpi("Detected",n(t.summary.detected_findings),"Detected test defects","good"),kpi("Missed",n(t.summary.missed_findings),"Missed test defects")),table(["Rule","Expected","Detected","Missed","Result"],t.rules.map(x=>[x.rule_id,n(x.expected_count),n(x.detected_count),n(x.missed_count),label(x.result)]),[1,2,3]));
  const ids=new Set(rows.map(x=>x.claim_id)),issues=o.issues.filter(x=>ids.has(x.record_ref));e.append(issues.length?table(["Rule","Claim","Severity","Action"],issues.map(x=>[x.rule_id,x.record_ref,x.severity,x.recommended_action])):note("No original-source claim exceptions match the selected cohort."));return [p,e,q];}
-function render(){const m=summarize(rows),ids=new Set(rows.map(x=>x.claim_id)),linked=new Set(data.quality.original.issues.filter(x=>ids.has(x.record_ref)).map(x=>x.record_ref));$("kpis").replaceChildren(kpi("Total claims",n(m.count),"Selected cohort"),kpi("Billed amount",money(m.billed_amount),"Source units"),kpi("Payer payments",money(m.payer_paid_amount),"Source-reported amount"),kpi("Denied claims",n(m.denied),"Observed status","risk"),kpi("Observed denial rate",pct(m.denialRate),n(m.denied)+" / "+n(m.count)+" claims","risk"),kpi("Claims with QA findings",n(linked.size),"Linked original findings","good"));renderReport();}
+function render(){
+ const m=summarize(rows),ids=new Set(rows.map(x=>x.claim_id));
+ const linked=new Set(data.quality.original.issues.filter(x=>ids.has(x.record_ref)).map(x=>x.record_ref));
+ $("kpis").replaceChildren(
+  kpi("Total claims",n(m.count),"Unique claims in the selected cohort","","claims"),
+  kpi("Billed amount",money(m.billed_amount),"Source units","","billed"),
+  kpi("Payer payments",money(m.payer_paid_amount),"Source-reported amount","","payments"),
+  kpi("Denied claims",n(m.denied),"Observed status","risk","denied"),
+  kpi("Observed denial rate",pct(m.denialRate),n(m.denied)+" / "+n(m.count)+" claims","risk","rate"),
+  kpi("Claims with QA findings",n(linked.size),"Linked original findings",linked.size?"risk":"good","quality"),
+ );
+ renderReport();
+}
+function overviewBento(){
+ const panels=[
+  ["billing",trend(rows,"amount")],
+  ["reasons",reasons(rows)],
+  ["status",statusChart(rows)],
+  ["watch",watch(rows)],
+  ["volume",trend(rows,"volume")],
+ ];
+ const layout=el("div","overview-bento");
+ for(const [slot,card] of panels){
+  card.classList.add("bento-"+slot);
+  layout.append(card);
+ }
+ return layout;
+}
 function renderReport(){
  $("title").textContent=pages[page][0];$("description").textContent=pages[page][1];document.title="RCM360 | "+pages[page][0];
  for(const a of document.querySelectorAll("[data-page]")){if(a.dataset.page===page)a.setAttribute("aria-current","page");else a.removeAttribute("aria-current");}
  $("overview-banner").hidden=page!=="overview";
+ $("kpis").classList.toggle("kpis-bento",page==="overview");
  $("investigation").hidden=page==="quality";
  $("csv").hidden=$("investigation").hidden;
  let content;
- if(page==="overview")content=[grid(trend(rows,"amount"),reasons(rows)),grid(statusChart(rows),watch(rows)),trend(rows,"volume")];
+ if(page==="overview")content=[overviewBento()];
  else if(page==="denials")content=[grid(trend(rows,"denial"),reasons(rows)),grid(reasons(rows,true),ranked(rows.filter(x=>x.status==="denied"),"payer","Denied billed amount by payer","billed_amount","risk")),heat(rows,"month","Monthly denial rate by payer")];
  else if(page==="revenue")content=[grid(trend(rows,"amount"),ranked(rows,"payer","Assigned patient responsibility by payer","patient_responsibility","",10,"Assigned amount, not patient cash received.")),timing(rows),reconcile(rows),note("The synthetic source includes payer-payment amounts under self_pay. No observation cutoff, currency, adjustment ledger or patient-payment transactions are available.")];
  else if(page==="performance")content=[grid(ranked(rows,"payer","Payer payments by payer","payer_paid_amount"),ranked(rows,"provider_id","Provider claim volume (top 10)","count")),scatter(rows),heat(rows,"encounter","Denial rate by payer and encounter type"),compare(rows,"payer","Payer performance summary"),compare(rows,"provider_id","Provider performance summary")];

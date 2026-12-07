@@ -13,6 +13,12 @@ test("Chromium renders all pages, filters and claim investigation",async()=>{
  try{browser=await chromium.launch({headless:true});for(const viewport of [{width:1360,height:900},{width:390,height:844}]){const p=await browser.newPage({viewport,acceptDownloads:true}),errors=[];p.on("pageerror",e=>errors.push(e.message));p.on("console",m=>{if(m.type()==="error")errors.push(m.text());});
  try{await p.goto(url,{waitUntil:"networkidle"});try{await p.waitForSelector("#dashboard:not([hidden])",{timeout:12000});}catch(e){throw Error("Dashboard not visible: "+await p.locator("#loading").innerText()+"; "+errors.join("; "),{cause:e});}
  assert.match(await p.locator("#kpis").innerText(),/4,737/);assert.match(await p.locator("#kpis").innerText(),/18,033,949.84/);assert.match(await p.locator("#kpis").innerText(),/8.99%/);
+ assert.equal(await p.locator("#kpis .kpi-icon svg[aria-hidden='true']").count(),6);
+ assert.equal(await p.locator(".overview-bento > article").count(),5);
+ const claimsCard=await p.locator('#kpis [data-metric="claims"]').boundingBox();
+ const billedCard=await p.locator('#kpis [data-metric="billed"]').boundingBox();
+ assert.ok(viewport.width>800?claimsCard.height>billedCard.height:claimsCard.width>billedCard.width,
+  "The featured claims card should span rows on desktop and columns on phones");
  assert.equal(await p.locator("#claim-table tbody tr").count(),8);await p.locator("#next").click();assert.match(await p.locator("#page-count").innerText(),/9–16/);
  await p.locator("#claim-table button").first().click();assert.ok(await p.locator("#dialog").isVisible());await p.locator("#close").click();
  const download=p.waitForEvent("download");await p.locator("#csv").click();assert.equal((await download).suggestedFilename(),"rcm360-filtered-claims.csv");
