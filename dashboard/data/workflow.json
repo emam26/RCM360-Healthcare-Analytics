@@ -1,0 +1,28 @@
+{
+  "schema_version": 1,
+  "source_sha256": "ce8d4d2053ebe0bb1d89e6d5de0d370bbc19d04bcc122c351832916b6591897a",
+  "claims_sha256": "6996cd67f8a717047cca08276bb39d0f7a6d62a7175cb7bffced2bcd21c974de",
+  "groups": [
+    {
+      "encounter_type": "emergency",
+      "claim_count": 801,
+      "submitted_before_discharge": 7,
+      "p50_seconds": 598838,
+      "p90_seconds": 1118112
+    },
+    {
+      "encounter_type": "inpatient",
+      "claim_count": 835,
+      "submitted_before_discharge": 259,
+      "p50_seconds": 587452,
+      "p90_seconds": 1119606
+    },
+    {
+      "encounter_type": "outpatient",
+      "claim_count": 3101,
+      "submitted_before_discharge": 12,
+      "p50_seconds": 583531,
+      "p90_seconds": 1121615
+    }
+  ]
+}

@@ -26,8 +26,8 @@ RCM360 examines claim status, denial patterns, source-reported financial fields,
 | Page | What it shows |
 | --- | --- |
 | **Executive Overview** | Claim volume, billed amount, payer payments, observed denials, and linked QA findings. |
-| **Claims & denials** | Denial reasons, status patterns, submission cohorts, and claim-level investigation. |
-| **Revenue & payments** | Source-reported financial amounts, reconciliation, and payer payment timing. |
+| **Claims & denials** | Denial reasons, submission cohorts, and a quarter comparison that separates encounter mix from changes within encounter types. |
+| **Revenue & payments** | Financial reconciliation, payer payment timing, and source-wide admission-to-submission timing by encounter type. |
 | **Payer & provider** | Cohort comparisons with explicit denial numerators, denominators, and small-sample cautions. |
 | **Data quality & QA** | Original-source checks and separate injected-defect test evidence. |
 
@@ -35,7 +35,7 @@ Shared filters cover reporting period, payer, provider, and encounter type. The 
 
 ## Data coverage and verification
 
-These profile values were computed from the pinned CSV source using Python and exact `Decimal` arithmetic. All 4,737 claim export rows match the pinned source. The source and exported QA evidence includes 32/32 original checks passed with zero findings, plus 64/64 expected injected defects detected across 32 test rules. Export metadata reports PostgreSQL reconciliation; direct database query results were not independently re-run in the latest review.
+These profile values were computed from the pinned CSV source using Python and exact `Decimal` arithmetic. All 4,737 claim export rows match the pinned source. The source and exported QA evidence includes 32/32 original checks passed with zero findings, plus 64/64 expected injected defects detected across 32 test rules. All 28 analytical queries executed in a PostgreSQL 17.12 scratch database loaded from the verified archive.
 
 | Measure | Source-profile value |
 | --- | ---: |
@@ -103,7 +103,11 @@ Payment percentiles use PostgreSQL `percentile_disc` semantics: they select obse
 
 The dashboard adds a provider volume-versus-denial-rate scatter plot, a payer-by-submission-month denial-rate heatmap, and denial-reason billed exposure. All are derived at claim grain from the same filtered synthetic export, with explicit denominators and small-cohort cautions.
 
-Power BI is used for exploratory analysis of the reconciled claims data before findings are presented in the public web dashboard. A reproducible [Power BI handoff](docs/POWER_BI_HANDOFF.md) creates a local fact CSV and reconciliation manifest from the validated export.
+The quarterly comparison uses the selected full submission quarters and the report cohort filters. For example, the observed denial rate fell from **9.78% (49 of 501)** in Q3 2025 to **8.51% (47 of 552)** in Q4 2025. The change was concentrated within encounter types. This is a descriptive result from a synthetic snapshot without a documented follow-up cutoff.
+
+The encounter workflow panel reports the median and P90 time from encounter admission to claim submission, and the number and share submitted before discharge. It describes the full source population independently of the report filters. The verified source contains **278 pre-discharge submissions across 4,737 linked claims**.
+
+The Power BI analysis and visualizations were completed before findings were presented in the public web dashboard. The [Power BI handoff](docs/POWER_BI_HANDOFF.md) documents how to reproduce the local fact CSV and reconciliation manifest and defines the core DAX measures.
 
 ## Technology stack
 
@@ -155,9 +159,10 @@ Run the [QA audit](sql/quality_checks/README.md), review the reconciliation quer
 
 ```powershell
 .\.venv\Scripts\python.exe -m src.exports.dashboard_json
+.\.venv\Scripts\python.exe -m src.exports.workflow_json
 ```
 
-The exporter validates the archive hash, source-table counts and claim totals against the database, checks the dashboard contract, and excludes injected QA issue details from public output.
+The exporters validate the archive hash and source rows against PostgreSQL. The workflow exporter checks Q19/Q24 semantics against independent source calculations and adds only encounter-type aggregates to the Pages build.
 
 ## Validation
 
@@ -166,9 +171,9 @@ The exporter validates the archive hash, source-table counts and claim totals ag
 .\.venv\Scripts\python.exe -m pip check
 ```
 
-Latest local result: **51 tests and 48 subtests passed**; `pip check` reported no broken requirements. The suite includes committed-export KPI consistency and discrete-percentile checks. The SQL parser accepted all 28 statements; parsing does not execute the queries. The latest review could not independently connect to local PostgreSQL, so query-by-query database execution is not claimed here.
+Latest local result: **54 tests and 48 subtests passed**. The static dashboard tests check exact financial totals, quarterly denial contributions, workflow timing aggregates, and export privacy. The 28-query pack also ran against PostgreSQL 17.12. See the [reconciliation examples](docs/data_contract.md#new-analysis-reconciliation-example).
 
-The GitHub Pages deployment passed automated desktop and mobile Chromium checks and exact financial reconciliation tests.
+Local desktop and mobile Chromium checks passed, including quarter selection and the workflow results.
 
 ## Repository map
 

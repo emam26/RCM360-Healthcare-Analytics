@@ -39,9 +39,10 @@ currency is unspecified. All data are synthetic. Original source QA and
 injected-defect tests remain separate. Non-claim issue record references
 are excluded from the public artifact.
 
-The Python builder parses the existing validated exports and checks matching
-provenance, then produces a single snapshot with exact money/count totals.
-This is not a new live SQL reconciliation. GitHub Actions checks calculation
+The Python builder validates the claims, quality, and aggregate workflow exports,
+then produces a single snapshot with exact money/count totals and reconciled
+encounter-type timing. The build uses committed exports without a database
+connection. GitHub Actions checks calculation
 parity, privacy fields and the exact build allowlist, then runs Chromium
 on desktop and mobile at the repository subpath before publishing. Asset
 revision hashes keep HTML, script, CSS and snapshot requests synchronized.
