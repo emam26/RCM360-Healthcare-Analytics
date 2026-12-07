@@ -22,6 +22,7 @@ from dashboard.views import (
     INDIGO, LAVENDER, MATURITY, RED, SELF_PAY, comparison, days, denial_heatmap,
     denial_watchlist, figure, label, metric_row, money, monthly_chart,
     pareto_chart, payment_timing_comparison, quantity, ranked_chart, rate, status_chart, status_reconciliation,
+    denial_exposure_chart, payer_month_heatmap, provider_risk_chart,
 )
 
 
@@ -369,6 +370,8 @@ def denials(rows: tuple[Claim, ...], filters: ClaimFilters) -> None:
     with status.container(border=True, key="rcm-panel-denial-status"):
         st.subheader("Claim status distribution")
         status_chart(rows, "denial_status")
+    denial_exposure_chart(rows)
+    payer_month_heatmap(rows)
     with st.expander("Compare observed denial rates by payer and provider"):
         comparison(rows, "payer", "Payer denial-rate comparison")
         comparison(rows, "provider_id", "Provider denial-rate comparison")
@@ -402,6 +405,7 @@ def performance(rows: tuple[Claim, ...]) -> None:
     with right.container(border=True, key="rcm-panel-performance-provider"):
         st.subheader("Provider claim volume")
         ranked_chart(Counter(claim.provider_id for claim in rows), "provider_id", "performance_provider", color=LAVENDER)
+    provider_risk_chart(rows)
     comparison(rows, "payer", "Payer performance summary")
     comparison(rows, "provider_id", "Provider performance summary")
     with st.expander("Explore denial rates by payer and encounter type"):

@@ -5,15 +5,16 @@
 [![Python](https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
 [![PostgreSQL](https://img.shields.io/badge/Database-PostgreSQL-4169E1?logo=postgresql&logoColor=white)](https://www.postgresql.org/)
 [![Healthcare data](https://img.shields.io/badge/Healthcare%20data-Misata%20synthetic-0F766E)](https://www.misata.studio/datasets/hospital-encounters-claims)
-[![What I learned](https://img.shields.io/badge/What_I_learned-SQL_%26_healthcare_analytics-198754?style=flat-square)]
+![What I learned](https://img.shields.io/badge/What_I_learned-SQL_%26_healthcare_analytics-198754?style=flat-square)
 
-### [**Open the current RCM360 dashboard**](https://rcm360-healthcare-analytics.streamlit.app/)
+### [**Live Dashboard ↗**](https://emam26.github.io/RCM360-Healthcare-Analytics/)
+
 
 > **Dataset:** Misata Hospital Encounters, Diagnoses and Claims. The source is fully synthetic; the project contains no real patient or payer records.
 
 ## Overview
 
-RCM360 examines claim status, denial patterns, source-reported financial fields, payer/provider cohorts, and relational data quality. It uses Python for loading and exports, PostgreSQL for relational analysis and reconciliation, and Streamlit for an interactive dashboard.
+RCM360 examines claim status, denial patterns, source-reported financial fields, payer/provider cohorts, and relational data quality. It uses Python for loading and exports, PostgreSQL for relational analysis and reconciliation, and HTML, CSS, and JavaScript for an interactive dashboard hosted on GitHub Pages.
 
 > [!TIP]
 > **I learned to analyze healthcare claims with SQL, check financial totals, and avoid double counting.**
@@ -31,10 +32,6 @@ RCM360 examines claim status, denial patterns, source-reported financial fields,
 | **Data quality & QA** | Original-source checks and separate injected-defect test evidence. |
 
 Shared filters cover reporting period, payer, provider, and encounter type. The claim investigation view supports search, sorting, pagination, drilldown, and filtered CSV export.
-
-**Executive Overview screenshot:**
-
-![RCM360 Executive Overview dashboard](docs/images/executive-overview.png)
 
 ## Data coverage and verification
 
@@ -83,7 +80,8 @@ flowchart LR
     PG --> SQL[28 SQL analyses and QA rules]
     SQL --> CHECK[Source and financial reconciliation]
     CHECK --> JSON[Validated dashboard JSON]
-    JSON --> APP[Streamlit dashboard]
+    JSON --> BUILD[Validated static site build]
+    BUILD --> APP[GitHub Pages dashboard]
 ```
 
 ## KPI definitions and SQL crosswalk
@@ -101,6 +99,12 @@ flowchart LR
 
 Payment percentiles use PostgreSQL `percentile_disc` semantics: they select observed values and do not interpolate. The results describe the paid subset, not cohort-wide turnaround or claim aging.
 
+## Expanded analysis and Power BI preparation
+
+The dashboard adds a provider volume-versus-denial-rate scatter plot, a payer-by-submission-month denial-rate heatmap, and denial-reason billed exposure. All are derived at claim grain from the same filtered synthetic export, with explicit denominators and small-cohort cautions.
+
+A reproducible [Power BI handoff](docs/POWER_BI_HANDOFF.md) creates a local fact CSV and reconciliation manifest from the validated export. The Power BI report itself is not yet built.
+
 ## Technology stack
 
 | Area | Technologies |
@@ -108,7 +112,8 @@ Payment percentiles use PostgreSQL `percentile_disc` semantics: they select obse
 | Data loading and exports | Python 3.11, Pandas, NumPy |
 | Relational analysis | PostgreSQL, SQL, SQLAlchemy, Psycopg |
 | QA and reconciliation | PostgreSQL checks, deterministic injected cases, Python `Decimal` |
-| Dashboard | Streamlit, CSS, Plotly, JSON |
+| Public dashboard | HTML, CSS, JavaScript, SVG, JSON, GitHub Pages |
+| Business intelligence (in preparation) | Power BI, DAX, reconciled claim dataset export |
 | Exploratory analysis | Jupyter, Matplotlib, Seaborn |
 | Tests and SQL parsing | Pytest, Pglast |
 
@@ -124,10 +129,11 @@ cd RCM360-Healthcare-Analytics
 
 py -3.11 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
-.\.venv\Scripts\python.exe -m streamlit run streamlit_app.py
+.\.venv\Scripts\python.exe -m scripts.build_static_site
+.\.venv\Scripts\python.exe -m http.server 8000 --directory build/rcm360-pages
 ```
 
-Streamlit prints the local URL after startup.
+Open `http://localhost:8000/` in your browser. Choose a fresh build output directory when rebuilding.
 
 ### Rebuild the data and exports
 
@@ -162,13 +168,15 @@ The exporter validates the archive hash, source-table counts and claim totals ag
 
 Latest local result: **51 tests and 48 subtests passed**; `pip check` reported no broken requirements. The suite includes committed-export KPI consistency and discrete-percentile checks. The SQL parser accepted all 28 statements; parsing does not execute the queries. The latest review could not independently connect to local PostgreSQL, so query-by-query database execution is not claimed here.
 
-The populated Executive Overview and Revenue & Payments pages were visually inspected locally. The screenshot above is stored in `docs/images/`; the source HTML design reference is maintained locally and is not included in this public repository.
+The GitHub Pages deployment passed automated desktop and mobile Chromium checks and exact financial reconciliation tests.
 
 ## Repository map
 
 | Path | Purpose |
 | --- | --- |
-| `dashboard/` | Five-page Streamlit app, validated JSON exports, and dashboard contract |
+| `dashboard/` | Validated JSON exports, dashboard contract, and analytical helpers |
+| `site/` | Static five-page GitHub Pages dashboard |
+| `scripts/build_static_site.py` | Validated static artifact builder |
 | `docs/` | Dataset profile, business questions, and data contract |
 | `notebooks/` | Aggregate-only exploratory analysis |
 | `sql/` | PostgreSQL schema, views, 28 queries, and QA rules |
@@ -177,17 +185,3 @@ The populated Executive Overview and Revenue & Payments pages were visually insp
 
 Raw source files, local audit reports, credentials, the HTML design reference, and internal planning files are not included in the public Git tree.
 
-## Deployment status and limitations
-
-The repository includes the root Streamlit entrypoint, dependency files, configuration, and validated exports needed for Streamlit Community Cloud. The app reads JSON exports and does not require database credentials at runtime. A push to a connected GitHub branch may trigger a Community Cloud update; hosted deployment status was not independently verified during the latest review.
-
-The project is a focused analytics portfolio, not a production billing application. PostgreSQL remains the required source of query execution and reconciliation evidence; the dashboard is a read-only presentation of validated exports.
-
-## Project references
-
-- [Dataset provenance and profile](docs/dataset_profile.md)
-- [Data and dashboard contract](docs/data_contract.md)
-- [Business questions](docs/business_questions.md)
-- [SQL query catalog](sql/queries/README.md)
-- [QA rules and audit method](sql/quality_checks/README.md)
-- [Entity relationship diagram](sql/schema/erd.md)
